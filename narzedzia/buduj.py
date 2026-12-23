@@ -50,6 +50,7 @@ def main():
             kopiuj(s, os.path.join(DOCS, 'dodatki', os.path.relpath(s, dd)))
     vd = kopiuj(os.path.join(P, 'zrodla', 'dodatki.js'), os.path.join(DOCS, 'dodatki', 'dodatki.js'))
     va = kopiuj(os.path.join(P, 'zrodla', 'app.js'), os.path.join(DOCS, 'app.js'))
+    kopiuj(os.path.join(P, 'zrodla', 'moja-lista-w-sklepach.user.js'), os.path.join(DOCS, 'moja-lista-w-sklepach.user.js'))
 
     s = open(os.path.join(P, 'zrodla', 'szablon.html'), encoding='utf-8').read()
     for znak in ('<!--GD-->', '<!--SKRYPTY-->'):

@@ -289,6 +289,12 @@ dialog:not(:modal)[open]{position:static;grid-area:det;width:430px;max-width:non
 .db .row{grid-template-columns:52px minmax(0,1fr) auto}
 }
 @media(min-width:1000px) and (max-height:760px){.devs button{height:58px}.devs img{height:36px}.cap{padding-top:8px}}
+/* Pasek „Cofnij” po zmianie wielu gier i ostrzeżenie o nieudanym zapisie (dopisane przez Sunset) */
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:8px 8px 8px 18px;border-radius:26px;background:var(--bi);color:var(--sheet);font-weight:600;font-size:15px;box-shadow:0 6px 24px #0005}
+#toast[hidden]{display:none}
+#toast .btn{background:var(--m);color:#141a26;min-height:40px}
+#saveerr{position:sticky;top:0;z-index:70;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--n);color:#fff;font-weight:600}
+#saveerr .btn{min-height:38px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
 <symbol id="s0" viewBox="0 0 24 24"><path d="M3 9.500h18v5a4 4 0 01-7 2.500h-4a4 4 0 01-7-2.500zM7.500 11.500v3M6 13h3M16 13h.5"/></symbol><symbol id="ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="no" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol><symbol id="may" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></symbol><symbol id="un" viewBox="0 0 24 24"><path d="M9 7L4.500 11.500 9 16M5 11.500h9a5 5 0 010 10h-2" transform="translate(0 -2)"/></symbol><symbol id="img" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M4 16.500l4.500-4.500 4 4 2.500-2.500 5 4.500"/></symbol><symbol id="s1" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/></symbol><symbol id="s2" viewBox="0 0 24 24"><rect x="7" y="4" width="13" height="16" rx="2.500"/><path d="M4 7v11"/></symbol><symbol id="s3" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>

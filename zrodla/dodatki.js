@@ -74,6 +74,13 @@
     A.keep(A.lsk(K), m);
     A.push(K, ids);
   }
+  // kilka zmian naraz jako jedna pozycja w historii biblioteki, więc „Cofnij” odkręca całość
+  function zmien(l, opis) {
+    for (const [p] of l) A.ST[A.sk(p)] = A.ST[A.sk(p)] || {};
+    if (A.rec) A.rec(l.map(([p, i]) => [A.sk(p), i]));
+    for (const [p, i, v] of l) ustaw(p, [i], v);
+    if (opis && A.toast) A.toast(opis);
+  }
   const OK = "bx-zostawione";
   const zostawione = () => {
     try {
@@ -453,8 +460,11 @@
       const [n, pi] = x.bxk.split("|"),
         [p, i] = rozbij(pi),
         wyb = W.g[+n][1].filter(naLiscie);
-      for (const m of wyb) if (!(m[0] === p && m[1] === i)) ustaw(m[0], [m[1]], "n");
-      if (stan(p, i) !== "y") ustaw(p, [i], "y");
+      // pozostałe wersje odpadają; wybrana zostaje z tym, co miała (Biorę albo Może)
+      zmien(
+        wyb.filter((m) => !(m[0] === p && m[1] === i)).map((m) => [m[0], m[1], "n"]),
+        "Zostawiono jedną wersję",
+      );
       poZmianie();
     } else if (x.bxok) {
       const s = zostawione();
@@ -464,20 +474,22 @@
     } else if ("bxd" in x) listaDup(x.bxd === "1");
     else if (x.bxs && podg) {
       const [p, i] = podg;
-      ustaw(p, [i], stan(p, i) === x.bxs ? "" : x.bxs);
+      zmien([[p, i, stan(p, i) === x.bxs ? "" : x.bxs]]);
       poZmianie();
     } else if ("bxgo" in x && podg) idz(...podg);
     else if (x.bxz) {
       const [p, i] = rozbij(x.bxz),
         box = b.closest("[data-bxw]"),
         [p0, i0] = rozbij(box.dataset.bxw);
-      ustaw(p, [i], "y");
-      if (p0 === A.pid && A.ui.tab === "karty" && box.closest("#card") && A.choose) A.choose("n");
-      else {
-        if (p0 === A.pid && A.act && A.by[i0]) A.act([A.by[i0]], "n");
-        else ustaw(p0, [i0], "n");
-        poZmianie();
-      }
+      zmien(
+        [
+          [p, i, "y"],
+          [p0, i0, "n"],
+        ],
+        `Wzięta wersja na ${nazwa(p)}`,
+      );
+      if (p0 === A.pid && A.ui.tab === "karty" && box.closest("#card")) A.view();
+      else poZmianie();
     }
   });
 

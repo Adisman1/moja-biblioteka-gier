@@ -88,11 +88,34 @@
       return d;
     }
   };
+  /* Zapis wyborów. Druga otwarta karta mogła w międzyczasie zapisać nowsze wybory, więc najpierw je dołączam
+     (wygrywa nowszy wpis), a dopiero potem zapisuję całość. Nieudany zapis pokazuje czerwony pasek. */
+  let saveErr = false;
   const keep = (k, v) => {
-    if (k !== UI) wtLater();
+    if (k !== UI) {
+      wtLater();
+      const o = load(k, null);
+      if (o && typeof o === "object") for (const i in o) if (at(o[i]) > at(v[i])) v[i] = o[i];
+    }
+    const s = JSON.stringify(v);
     try {
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
+      localStorage.setItem(k, s);
+    } catch (e) {
+      try {
+        localStorage.removeItem("wtyczka-v1");
+        localStorage.setItem(k, s);
+        return;
+      } catch (e2) {}
+      if (k !== UI && !saveErr) {
+        saveErr = true;
+        const b = document.createElement("div");
+        b.id = "saveerr";
+        b.setAttribute("role", "alert");
+        b.innerHTML =
+          'Przeglądarka nie zapisuje wyborów (brak miejsca albo tryb prywatny). Po zamknięciu strony mogą zniknąć. <button class="btn" data-bk="o">Zapisz kopię wyborów</button>';
+        document.body.prepend(b);
+      }
+    }
   };
   let CT = {},
     DEV = [],
@@ -128,20 +151,55 @@
       gs.map((g) => g.i),
     );
   };
-  const act = (gs, v) => {
-    hist.push(gs.map((g) => [g, val(g)]));
+  /* Historia do „Cofnij”: wpisy [klucz platformy, id gry, poprzedni wybór]; działa w każdej zakładce i po zmianie platformy */
+  const rec = (l) => {
+    const h = l.map(([K, i]) => [K, i, ST[K][i] == null ? "" : ST[K][i].split("|")[0]]);
+    if (!h.length) return;
+    hist.push(h);
     if (hist.length > 200) hist.shift();
+  };
+  const putRaw = (K, l) => {
+    const m = ST[K],
+      t = now();
+    for (const [i, v] of l) m[i] = v + "|" + Math.max(t, at(m[i]) + 1);
+    keep(lsk(K), m);
+    push(
+      K,
+      l.map((x) => x[0]),
+    );
+  };
+  const act = (gs, v) => {
+    rec(gs.map((g) => [sk(pid), g.i]));
     put(gs, v);
+    if (gs.length > 1) toast(`Zmieniono ${gs.length} ${pl(gs.length)}`);
     marks();
   };
   const undo = () => {
     const h = hist.pop();
-    if (!h) return;
-    for (const v of ["y", "m", "n", ""]) {
-      const a = h.filter((x) => x[1] === v).map((x) => x[0]);
-      if (a.length) put(a, v);
-    }
+    if (!h) return false;
+    const byK = {};
+    for (const [K, i, v] of h) (byK[K] = byK[K] || []).push([i, v]);
+    for (const K in byK) putRaw(K, byK[K]);
+    toast("");
     marks();
+    return true;
+  };
+  /* Pasek „Zmieniono N gier · Cofnij” po zmianie wielu gier naraz */
+  let toastT = 0;
+  const toast = (t) => {
+    let e = $("toast");
+    if (!e) {
+      e = document.createElement("div");
+      e.id = "toast";
+      e.setAttribute("role", "status");
+      e.innerHTML = '<span></span><button class="btn" id="tundo">Cofnij</button>';
+      document.body.append(e);
+    }
+    clearTimeout(toastT);
+    e.hidden = !t;
+    if (!t) return;
+    e.firstChild.textContent = t;
+    toastT = setTimeout(() => (e.hidden = true), 9000);
   };
   const same = (gs) => {
     const v = val(gs[0]);
@@ -1390,6 +1448,29 @@
         ST[K] = load(lsk(K), {});
       }
     if (NET && GD.st) merge(GD.st);
+    /* Druga karta albo okno zapisało wybory: dołączam nowsze i odświeżam widok */
+    addEventListener("storage", (e) => {
+      if (!e.key || e.key === UI || e.key === "wtyczka-v1" || !e.newValue) return;
+      const K = Object.keys(ST).find((K) => lsk(K) === e.key);
+      if (!K) return;
+      let o = null,
+        c = false;
+      try {
+        o = JSON.parse(e.newValue);
+      } catch (x) {}
+      if (!o || typeof o !== "object") return;
+      for (const i in o)
+        if (at(o[i]) > at(ST[K][i])) {
+          ST[K][i] = o[i];
+          c = true;
+        }
+      if (!c) return;
+      wtLater();
+      if (ui.tab === "konsole") konsole();
+      else if (ui.tab === "karty") marks();
+      else view();
+    });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     $("cred").innerHTML = CRED;
     if (!("webkitdirectory" in document.createElement("input"))) $("cdir").hidden = true;
     if (ui.pid && !ui.pd) ui.pd = { "3ds": ui.pid };
@@ -1647,24 +1728,78 @@
       delete b.dataset.t0;
     }, 3500);
   };
+  /* Ustawienia dodatków, które też mają przejść z kopią (np. „Zostaw obie” przy duplikatach) */
+  const DODK = ["bx-zostawione"];
+  const dodatkiKopia = () => {
+    const x = {};
+    for (const k of DODK)
+      try {
+        const v = JSON.parse(localStorage.getItem(k) || "null");
+        if (Array.isArray(v) && v.length) x[k] = v;
+      } catch (e) {}
+    return x;
+  };
+  const dodatkiWczytaj = (x) => {
+    if (!x || typeof x !== "object") return;
+    for (const k of DODK)
+      if (Array.isArray(x[k]))
+        try {
+          const v = new Set(JSON.parse(localStorage.getItem(k) || "[]"));
+          for (const a of x[k]) if (typeof a === "string" && a.length < 300) v.add(a);
+          localStorage.setItem(k, JSON.stringify([...v]));
+        } catch (e) {}
+  };
+  const kopiaDane = () => JSON.stringify({ v: 1, ts: Date.now(), s: all(), x: dodatkiKopia() });
   const backup = (b) =>
-    dl.save({ filename: "moje-wybory-gier.json", data: JSON.stringify({ v: 1, s: all() }) }).then(
+    dl.save({ filename: "moje-wybory-gier.json", data: kopiaDane() }).then(
       () => say(b, "Zapisano"),
       () => say(b, "Nie zapisano"),
     );
+  /* Wpisy z kopii, które różnią się od obecnych, bo zmieniono je później (np. przez „Zacznij od nowa”) */
+  const roznice = (s) => {
+    const r = [];
+    for (const K in s)
+      if (Object.hasOwn(ST, K) && s[K] && typeof s[K] === "object")
+        for (const i in s[K]) {
+          const v = String(s[K][i]);
+          if (/^[ymn]?\|\d+$/.test(v) && /^\w{2,12}$/.test(i) && (ST[K][i] || "").split("|")[0] !== v.split("|")[0])
+            r.push([K, i, v.split("|")[0]]);
+        }
+    return r;
+  };
   $("fbak").onchange = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
     const b = $("bin");
+    let d;
     try {
-      const n = merge(JSON.parse(await f.text()).s || {});
-      view();
-      say(b, "Wczytano: " + n);
-      if (ui.tab === "konsole") $("tot").textContent = "Wczytane wybory: " + n;
+      d = JSON.parse(await f.text());
+      if (!d || typeof d.s !== "object") throw 0;
     } catch (x) {
       say(b, "To nie jest kopia wyborów");
+      return;
     }
+    const n = merge(d.s || {});
+    dodatkiWczytaj(d.x);
+    const roz = roznice(d.s || {});
+    let r = 0;
+    if (
+      roz.length &&
+      confirm(
+        `Wczytano ${n} nowszych wyborów. W kopii jest jeszcze ${roz.length} ${pl(roz.length)} z innym wyborem niż teraz, bo zmieniłaś je później (np. przez „Zacznij od nowa”). Przywrócić dla nich stan z kopii? Da się to cofnąć.`,
+      )
+    ) {
+      rec(roz.map(([K, i]) => [K, i]));
+      const byK = {};
+      for (const [K, i, v] of roz) (byK[K] = byK[K] || []).push([i, v]);
+      for (const K in byK) putRaw(K, byK[K]);
+      r = roz.length;
+      toast(`Przywrócono z kopii: ${r}`);
+    }
+    view();
+    say(b, "Wczytano: " + (n + r));
+    if (ui.tab === "konsole") $("tot").textContent = "Wczytane wybory: " + (n + r);
   };
   async function full(b) {
     say(b, "Przygotowuję…");
@@ -1683,12 +1818,15 @@
   }
   const twice = (b, q, fn) => {
     if (b.dataset.s2) {
+      // drugie kliknięcie zaraz po pierwszym to raczej podwójne dotknięcie niż świadome potwierdzenie
+      if (Date.now() - (+b.dataset.s2t || 0) < 700) return;
       const t = b.dataset.s2;
       delete b.dataset.s2;
       b.textContent = t;
       fn();
     } else {
       b.dataset.s2 = b.textContent;
+      b.dataset.s2t = Date.now();
       b.textContent = q;
       setTimeout(() => {
         if (b.dataset.s2) {
@@ -1733,13 +1871,16 @@
       serDlg(openS);
       $("ds").scrollTop = y;
     } else if (b.id === "from3ds") {
-      const e = src3(),
-        V = {};
-      hist = [];
-      for (const [i, v] of e) (V[v.split("|")[0]] = V[v.split("|")[0]] || []).push(by[i]);
-      for (const v in V) put(V[v], v);
+      // kopiuję tylko do gier bez decyzji na tym urządzeniu, żeby nie nadpisać tego, co już wybrane
+      const K = sk(pid),
+        l = src3()
+          .filter(([i]) => by[i] && !val(by[i]))
+          .map(([i, v]) => [i, v.split("|")[0]]);
+      rec(l.map(([i]) => [K, i]));
+      putRaw(K, l);
       marks();
-      b.textContent = "Skopiowano";
+      b.textContent = l.length ? `Skopiowano: ${l.length}` : "Nie ma nic nowego do skopiowania";
+      if (l.length) toast(`Skopiowano z 3DS: ${l.length} ${pl(l.length)}`);
     } else if (x.p) {
       b.disabled = true;
       more = {};
@@ -1824,6 +1965,10 @@
         x.m,
       );
       card();
+    } else if (b.id === "tundo") {
+      undo();
+      if (ui.tab === "karty") card();
+      else view();
     } else if (b.id === "undo") {
       undo();
       card();
@@ -1871,11 +2016,14 @@
       }).catch(() => {});
     else if (b.id === "reset")
       twice(b, "Skasować wybory tej platformy?", () => {
-        hist = [];
-        const t = now();
-        for (const g of G) if (st[g.i] != null) st[g.i] = "|" + Math.max(t, at(st[g.i]) + 1);
-        keep(lsk(sk(pid)), st);
-        push(sk(pid), Object.keys(st));
+        const K = sk(pid),
+          l = G.filter((g) => val(g)).map((g) => g.i);
+        rec(l.map((i) => [K, i]));
+        putRaw(
+          K,
+          l.map((i) => [i, ""]),
+        );
+        toast(`Skasowano wybory: ${l.length} ${pl(l.length)}`);
         view();
       });
   });
@@ -1913,14 +2061,19 @@
     list();
   };
   document.addEventListener("keydown", (e) => {
-    if (ui.tab !== "karty" || document.querySelector("dialog:modal") || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (document.querySelector("dialog:modal") || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    // Ctrl+Z cofa wszędzie, samo „z” w Kartach
+    if ((e.key === "z" || e.key === "Z") && !e.repeat && !e.altKey && (e.ctrlKey || e.metaKey || ui.tab === "karty")) {
+      e.preventDefault();
+      if (undo()) ui.tab === "karty" ? card() : view();
+      return;
+    }
+    // przytrzymany klawisz, skróty z Alt/Ctrl i strzałki na zakładkach nie wybierają gier
+    if (ui.tab !== "karty" || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest("[role=tablist]")) return;
     const v = { ArrowRight: "y", ArrowLeft: "n", ArrowDown: "m" }[e.key];
     if (v) {
       e.preventDefault();
       choose(v);
-    } else if (e.key === "z") {
-      undo();
-      card();
     }
   });
   let sx = null,
@@ -1928,13 +2081,18 @@
   const S = $("stage");
   S.addEventListener("dragstart", (e) => e.preventDefault());
   S.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("a") || !cur) return;
+    // drugi palec (np. przy powiększaniu) przerywa przesuwanie karty
+    if (!e.isPrimary) {
+      end(false);
+      return;
+    }
+    if (e.target.closest("a,button,select") || !cur) return;
     sx = e.clientX;
     dx = 0;
   });
   S.addEventListener("pointermove", (e) => {
     const c = $("card");
-    if (sx == null || !c) return;
+    if (sx == null || !c || !e.isPrimary) return;
     dx = e.clientX - sx;
     if (Math.abs(dx) < 8) return;
     c.classList.add("drag");
@@ -1969,7 +2127,7 @@
       get pid() { return pid; },
       get ui() { return ui; },
       get by() { return by; },
-      sk, lsk, keep, push, now, at, loadP, openP, gameDlg, marks, view, redraw, icon, gn, size, act, choose,
+      sk, lsk, keep, push, now, at, loadP, openP, gameDlg, marks, view, redraw, icon, gn, size, act, choose, rec, toast,
       gcs: gc,
       pic2: (g, p) => {
         const s = pid;

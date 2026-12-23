@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.3.0
+// @version      1.4.0
+// @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
+// @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
 // @match        *://*/*
 // @match        file:///*
@@ -63,9 +65,15 @@ const odmW=n=>n===1?'wynik':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'wyniki':'wynik
 
 /* ---------- Strona z biblioteką: odbierz listę ---------- */
 if(document.querySelector('meta[name="biblioteka-gier"]')){
+  /* Listę przyjmuję tylko z adresów biblioteki (lokalnie, z pliku albo z GitHub Pages) i tylko nowszą od zapisanej.
+     Pusta lista nie zastępuje niepustej, np. przy pierwszym otwarciu biblioteki pod nowym adresem. */
+  if(location.protocol!=='file:'&&!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/adisman1\.github\.io)$/.test(location.origin))return;
   let last='';
   const bierz=()=>{let t=null;try{t=localStorage.getItem('wtyczka-v1')}catch(e){}if(!t||t===last)return;
-    try{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.gry))return;last=t;if(GM_getValue('lista','')!==t)GM_setValue('lista',t);document.documentElement.dataset.wtyczka=d.gry.length}catch(e){}};
+    try{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.gry))return;last=t;document.documentElement.dataset.wtyczka=d.gry.length;
+      let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
+      if(s&&Array.isArray(s.gry)&&((+s.ts||0)>(+d.ts||0)||s.gry.length&&!d.gry.length))return;
+      if(GM_getValue('lista','')!==t)GM_setValue('lista',t)}catch(e){}};
   bierz();setInterval(()=>{if(!document.hidden)bierz()},1500);addEventListener('pagehide',bierz);document.addEventListener('visibilitychange',bierz);return;
 }
 if(location.protocol==='file:')return;
