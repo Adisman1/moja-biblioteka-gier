@@ -1045,6 +1045,10 @@
       limit = 60;
       query = "";
       $("q").value = "";
+      if (lsPrzed != null) {
+        ui.ls = lsPrzed;
+        lsPrzed = null;
+      }
       ui.kg = ui.lg = "";
       ui.sf = "a";
     }
@@ -1263,15 +1267,30 @@
     s: (a, b) => (a.y || 9999) - (b.y || 9999),
     g: (a, b) => GEN.indexOf(a.g) - GEN.indexOf(b.g),
   };
+  /* Wyszukiwanie: bez wielkości liter, akcentów i interpunkcji; słowa w dowolnej kolejności („zelda minish”),
+     a pisownia łączna też pasuje („spiderman” = „Spider-Man”, „mariokart” = „Mario Kart”) */
+  const normS = (s) =>
+    norm(s)
+      .replace(/ł/g, "l")
+      .replace(/['’`´]/g, "")
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
   function found() {
-    const q = norm(query.trim()),
+    const q = normS(query),
       l = filt(q);
     return ui.so && ui.so !== "a" ? [...l].sort(SO[ui.so] || SO.a) : l;
   }
   function filt(q) {
+    const w = q ? q.split(" ") : [],
+      q0 = q.replace(/ /g, "");
     return G.filter((g) => {
       const v = val(g);
-      return (ui.ls === "a" || (ui.ls === "u" ? !v : v === ui.ls)) && (!ui.lg || g.g === ui.lg) && (!q || g.f.includes(q));
+      return (
+        (ui.ls === "a" || (ui.ls === "u" ? !v : v === ui.ls)) &&
+        (!ui.lg || g.g === ui.lg) &&
+        (!q || w.every((x) => g.f.includes(x)) || g.f0.includes(q0))
+      );
     });
   }
   const listText = () =>
@@ -1282,7 +1301,7 @@
     $("lch").innerHTML = ["y", "m", "n", "u", "a"]
       .map((v) => `<button data-ls="${v}" aria-pressed="${ui.ls === v}">${LAB[v]} <span id="n-${v}"></span></button>`)
       .join("");
-    const f = found();
+    const f = (lastF = found());
     $("sum").textContent =
       `${f.length} ${pl(f.length)}, ${f.some((g) => g.m) ? `razem ok. ${size(f.reduce((a, g) => a + (g.m || 0), 0))}` : "bez danych o rozmiarze"}`;
     $("copy").disabled = !f.length;
@@ -1299,6 +1318,23 @@
     $("lso").value = ui.so || "a";
     ahead(f.slice(limit, limit + 150));
     $("txt").hidden = true;
+    marks();
+  }
+  /* Doczytywanie listy: dopisuję kolejną porcję z wyniku zapamiętanego przy ostatnim odświeżeniu, zamiast filtrować
+     od nowa. Inaczej gry oznaczone w „Bez decyzji” znikały znad ekranu, lista podskakiwała i dało się przeoczyć gry. */
+  let lastF = null;
+  function listMore(n) {
+    if (!lastF || !$("rows").children.length) {
+      limit += n;
+      list();
+      return;
+    }
+    const gr = (ui.vw || (NET ? "g" : "r")) === "g",
+      part = lastF.slice(limit, limit + n);
+    limit += n;
+    $("rows").insertAdjacentHTML("beforeend", part.map(gr ? tile : row).join(""));
+    $("next").hidden = lastF.length <= limit;
+    ahead(lastF.slice(limit, limit + 150));
     marks();
   }
   function view() {
@@ -1532,7 +1568,8 @@
     for (const g of G) {
       by[g.i] = g;
       const s = sm[g.s];
-      g.f = norm([g.t, ...(g.a || []), s ? s[1] : "", g.d || "", g.p || ""].join(" "));
+      g.f = normS([g.t, ...(g.a || []), s ? s[1] : "", g.d || "", g.p || ""].join(" "));
+      g.f0 = g.f.replace(/ /g, "");
       for (const t of [g.t, ...(g.q || []), ...(g.a || [])]) {
         const k = key(t);
         if (k && !(k in keys)) keys[k] = g.i;
@@ -2088,6 +2125,7 @@
       keep(UI, ui);
       series();
     } else if (x.ls) {
+      lsPrzed = null;
       ui.ls = x.ls;
       keep(UI, ui);
       limit = 60;
@@ -2129,8 +2167,7 @@
       undo();
       card();
     } else if (b.id === "next") {
-      limit += 100;
-      list();
+      listMore(100);
     } else if (b.id === "cdir") $("fdir").click();
     else if (b.id === "cfil") $("ffil").click();
     else if (b.id === "chide") {
@@ -2197,10 +2234,7 @@
   };
   new IntersectionObserver(
     (e) => {
-      if (e[0].isIntersecting && !$("next").hidden && ui.tab === "lista") {
-        limit += 120;
-        list();
-      }
+      if (e[0].isIntersecting && !$("next").hidden && ui.tab === "lista") listMore(120);
     },
     { root: $("lista"), rootMargin: "1600px" },
   ).observe($("next"));
@@ -2210,9 +2244,18 @@
     limit = 60;
     list();
   };
+  // szukanie przeszukuje wszystkie gry, a po wyczyszczeniu pola wraca poprzedni filtr (np. „Biorę”)
+  let lsPrzed = null;
   $("q").oninput = (e) => {
+    const bylo = query;
     query = e.target.value;
-    if (query) ui.ls = "a";
+    if (query && !bylo && lsPrzed == null && ui.ls !== "a") {
+      lsPrzed = ui.ls;
+      ui.ls = "a";
+    } else if (!query && lsPrzed != null) {
+      ui.ls = lsPrzed;
+      lsPrzed = null;
+    }
     limit = 60;
     list();
   };

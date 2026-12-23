@@ -160,6 +160,8 @@
     return false;
   };
   const tagOf = (wd, m) => wd && (wd.p[m[0] + ":" + (m[6] || "")] || wd.p[m[0]]);
+  // „inna” i „nowa” to inne gry pod tym samym tytułem: obie warto mieć, więc nie liczą się jako duplikat
+  const dupOk = (wd, m) => !/^(inna|nowa)$/.test(tagOf(wd, m) || "");
 
   function opisWersji(ms, wd, ja) {
     if (wd) return wd.t;
@@ -170,9 +172,9 @@
       rec = ms.filter((m) => m[4]);
     let rozne = false;
     for (const a of zt) for (const b of zt) if (tenSam(a, b) === false) rozne = true;
-    if (rozne) z.push("Wersje robiły różne studia, więc to mogą być zupełnie różne gry pod tym samym tytułem.");
-    else if (zt.length > 1 && zt.length === wl.length)
-      z.push("Wszystkie wersje zrobiło to samo studio, więc to raczej ta sama gra na różnych konsolach.");
+    // gdy Wikipedia opisuje wszystkie wersje jako jedną grę, różne studia to zwykle tylko przeróbki (nie piszę sprzecznie)
+    const jednaQ = wl.length > 1 && wl.every((m) => m[5]) && new Set(wl.map((m) => m[5])).size === 1;
+    if (rozne && !jednaQ) z.push("Wersje robiły różne studia, więc to mogą być zupełnie różne gry pod tym samym tytułem.");
     if (ms.some(kopia) && wl.length) z.push(`Wersje oznaczone „Kopia oryginału” to wznowienia starej gry (np. Arcade Archives).`);
     if (ms.some(odsw) && wl.length) z.push(`„Odświeżona wersja” to ta sama gra wydana ponownie z poprawioną grafiką albo dodatkami (remaster, DX, HD).`);
     if (ja && ja[5] && qs.length > 1) {
@@ -222,19 +224,24 @@
     if (n == null) return box("");
     const [t0, ms, wd] = W.g[n],
       ja = ms.find((m) => m[0] === p && m[1] === i),
-      wyb = ms.filter(naLiscie);
+      // wersje oznaczone jako inna gra albo nowa gra pod tym samym tytułem nie są duplikatami
+      wyb = ms.filter(naLiscie).filter((m) => dupOk(wd, m));
     if (ms.length < 2) return box("");
     let gora = "";
     if (wyb.length > 1 && !zostawione().has(podpis(wyb))) {
       gora = `<div class="bx-dup"><p><b>Masz na liście ${wyb.length} ${ile(wyb.length, "wersję", "wersje", "wersji")} tej gry:</b> ${esc(wyb.map((m) => etyk(m, wyb, t0)).join(", "))}.</p><div>${wyb
         .map((m) => `<button class="btn" data-bxk="${n}|${esc(m[0] + ":" + m[1])}">Zostaw tylko ${esc(etyk(m, wyb, t0))}</button>`)
         .join("")}<button class="btn" data-bxok="${n}">Zostaw ${wyb.length === 2 ? "obie" : "wszystkie"}</button></div></div>`;
-    } else if (ja && !naLiscie(ja)) {
+    } else if (ja && !naLiscie(ja) && dupOk(wd, ja)) {
       const juz = wyb.filter((m) => m !== ja);
       if (juz.length) gora = `<div class="bx-juz">Masz już na liście wersję na ${esc(nazwy(juz))}.</div>`;
       else {
-        const tj = tagOf(wd, ja),
-          naj = poJednej(ms.filter((m) => m !== ja && tagOf(wd, m) === "naj" && naUrz(m[0]) && m[0] !== ja[0]));
+        // przeróbka konkretnej wersji (np. Aladdin na GBA z SNES): proponuję tylko ją, a nie każdą polecaną
+        const zr = wd && wd.zr && wd.zr[ja[0]],
+          tj = tagOf(wd, ja),
+          naj = poJednej(
+            ms.filter((m) => m !== ja && (zr ? m[0] === zr : tagOf(wd, m) === "naj") && naUrz(m[0]) && m[0] !== ja[0]),
+          );
         if (naj.length && (tj === "slaba" || tj === "port"))
           gora = `<div class="bx-juz">Lepiej oceniana jest wersja na ${esc(nazwy(naj))}.<div>${naj
             .map(
@@ -331,7 +338,7 @@
     const ok = zostawione(),
       r = [];
     W.g.forEach((gr, n) => {
-      const wyb = gr[1].filter(naLiscie);
+      const wyb = gr[1].filter(naLiscie).filter((m) => dupOk(gr[2], m));
       if (new Set(wyb.map((m) => m[0] + ":" + m[1])).size > 1 && (wszystkie || !ok.has(podpis(wyb)))) r.push([n, wyb]);
     });
     return r;

@@ -326,9 +326,14 @@
     "gb": "port",
     "md": "port",
     "sms": "port",
-    "gg": "port"
+    "gg": "port",
+    "amiga": "port",
+    "c64": "port",
+    "cpc": "port",
+    "spec": "port",
+    "pcecd": "inna"
    },
-   "t": "Najlepsza jest wersja na SNES: duża, kolorowa platformówka studia Ocean. Na pozostałych konsolach to ta sama przygoda w prostszej formie. Na NES zamiast ratowania rodziny zbierasz milion dolarów i ta wersja wypada najsłabiej."
+   "t": "Najlepsza jest wersja na SNES: duża, kolorowa platformówka studia Ocean. Na Mega Drive, Game Boyu, Master System, Game Gear i komputerach (Amiga, C64, CPC, ZX Spectrum) to ta sama przygoda w prostszej formie. Na NES zamiast ratowania rodziny zbierasz milion dolarów i ta wersja wypada najsłabiej. Na PC Engine CD to zupełnie inna gra studia ICOM Simulations."
   },
   {
    "k": "Aladdin",
@@ -341,6 +346,12 @@
     "gb": "port",
     "sms": "inna",
     "gg": "inna"
+   },
+   "zr": {
+    "gba": "snes",
+    "gbc": "md",
+    "nes": "md",
+    "gb": "md"
    },
    "t": "To dwie różne gry i obie warto ograć. Na Mega Drive (Virgin) walczysz szablą, a animacje robili rysownicy Disneya. Na SNES (Capcom) jest więcej skakania i zręczności. GBA to przeróbka wersji z SNES, a GBC, NES i Game Boy przerabiają wersję z Mega Drive. Na Master System i Game Gear to jeszcze inna, prostsza gra. Wersja z Mega Drive jest też w zestawie Disney Classic Games na PS4 i Switchu."
   },
