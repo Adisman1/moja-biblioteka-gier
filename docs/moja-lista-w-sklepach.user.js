@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.5.0
+// @version      1.5.1
 // @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
@@ -65,6 +65,9 @@ const WT=(()=>{
 const $c=(t,a={},...d)=>{const e=document.createElement(t);for(const k in a)k in e&&k!=='list'?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...d);return e};
 const odm=n=>n===1?'gra':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'gry':'gier';
 const odmW=n=>n===1?'wynik':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'wyniki':'wyników';
+
+/* kliknięcia udawane przez skrypt strony nie działają na przyciski wtyczki */
+const tylkoLudzie=k=>k.addEventListener('click',e=>{if(e.isTrusted===false){e.preventDefault();e.stopImmediatePropagation()}},true);
 
 /* ---------- Lista z Dysku Google (ten sam kod synchronizacji co w bibliotece) ---------- */
 const SYRE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec\?k=[\w-]{16,}$/;
@@ -144,7 +147,17 @@ function oznPlat(T){const s=T.join(' '),m=T.map(()=>false),st=[];let q=0;for(con
 const maKonsole=(S,g)=>S.has(g.sk)||(g.sk==='gb'||g.sk==='gbc')&&(S.has('gb')||S.has('gbc'));
 
 /* ---------- Strona sklepu ---------- */
-const CENA=/\d[\d\s.,]*\s?(zł|pln|€|eur|£|usd)|[$€£]\s?\d/i;
+/* od ostatniej cyfry przed walutą, z limitem: bez kwadratowego czasu na długich ciągach liczb, a „35” i „zł” w osobnych wierszach nadal pasują */
+const CENA=/\d[\s.,]{0,99}(zł|pln|€|eur|£|usd)|[$€£]\s?\d/i;
+/* koszyk, zamówienie, płatność, konto: tu „Tylko z listy” niczego nie chowa, żeby nie zniknęła pozycja, za którą się płaci.
+   Porównuję całe człony adresu, więc „/the-order-1886-ps4” to nadal zwykła strona gry */
+const KASA=/^(?:(?:my|moj[ea]?|twoj[ea]?|your|shopping|view|client|customer|klienta?|user|historia)[-_ ]?)?(?:carts?|koszyk\w*|basket(?:edit|change)?|\w*checkout\w*|kasa|zamowien\w*|orders?\d?|podsumowanie|platnos\w*|payments?|konto|accounts?|log-?in|logowanie|zaloguj|sign-?in)(?:[-_.,;:].*)?$/;
+function kasa(){
+  const dek=u=>{try{return decodeURIComponent(u)}catch(e){return u}};
+  const u=[(location.hostname.match(/^[^.]+(?=\.[^.]+\.)/)||[''])[0],dek(location.pathname),dek(location.hash.replace(/^#!?/,''))];
+  for(const[k,v]of new URLSearchParams(location.search))if(/^(route|controller|action|view|page)$/i.test(k))u.push(v);
+  return WT.prosto(u.join('/')).split(/[/?&]+/).some(c=>KASA.test(c));
+}
 let plS=new Set();
 function platStrony(){
   let u='';try{u=decodeURIComponent(location.pathname+' '+location.search)}catch(e){u=location.href}
@@ -152,12 +165,13 @@ function platStrony(){
   if(!plS.size||plS.size>2){if(/(^|\.)nintendo\./.test(location.hostname))plS=new Set(['sw','sw2']);else if(plS.size>2)plS=new Set()}
 }
 /* Sklepy (np. CeX) potrafią ładować wyniki kilka sekund i w tym czasie ciągle coś zmieniać na stronie.
-   Dlatego sprawdzam najwyżej co 0,7 s, przez około pół minuty od wejścia na adres, a gdy zmiana przyjdzie
-   za wcześnie, sprawdzenie i tak odbywa się chwilę później. */
-let sklep=null,prob=0,probT=0,probU='',probZ=0;
+   Dlatego sprawdzam po zmianach na stronie, najwyżej co 0,7 s i do 45 razy na adres, a gdy zmiana przyjdzie
+   za wcześnie, sprawdzenie i tak odbywa się chwilę później. Woła to tylko skanuj(), raz na skan; wynik zostaje w jest. */
+let jest=false,sklep=null,prob=0,probT=0,probU='',probZ=0;
 function czySklep(){
+  /* nowy adres, także bez przeładowania strony: rozpoznanie od nowa */
+  if(probU!==location.href){probU=location.href;prob=0;probT=0;sklep=null}
   if(sklep||str[host]==='t')return true;
-  if(probU!==location.href){probU=location.href;prob=0;probT=0}
   const teraz=Date.now();if(prob>=45)return false;
   if(teraz-probT<700){if(!probZ)probZ=setTimeout(()=>{probZ=0;skanuj()},710-(teraz-probT));return false}
   prob++;probT=teraz;
@@ -195,11 +209,13 @@ let ozn=new Map(),lista=[],idz=-1,ukr=new Set(),siatka=null,nastJest=false,adr=l
 function czysc(e){for(const a of['gzl','gzlT','gzlK'])delete e.dataset[a]}
 function skanuj(){
   dodajStyl();
-  if(!on||!L||!czySklep()){for(const e of ozn.keys())czysc(e);ozn=new Map();lista=[];odkryj();usunDociag();cexStop();rysuj();return}
+  /* „Ukryj pasek na tej stronie” wyłącza tu też oznaczanie i filtr */
+  jest=str[host]!=='u'&&czySklep();
+  if(!on||!L||!jest){for(const e of ozn.keys())czysc(e);ozn=new Map();lista=[];odkryj();usunDociag();cexStop();rysuj(jest);return}
   /* sklep przeszedł na inne wyniki bez przeładowania: doczytane gry były z poprzednich */
   if(adr!==location.href){adr=location.href;usunDociag()}
   platStrony();
-  const filtr=tryb==='l',tymcz=ukr.size>0||ukr2.size>0,sx=scrollX,sy=scrollY;
+  const filtr=tryb==='l'&&!kasa(),tymcz=ukr.size>0||ukr2.size>0,sx=scrollX,sy=scrollY;
   /* ukryte kafelki na chwilę wracają, żeby dało się je zmierzyć i sprawdzić od nowa (bez mrugania, przeglądarka nie zdąży tego narysować) */
   if(tymcz)stylU.media='not all';
   const{kart,h1}=zbierz(document);
@@ -216,7 +232,7 @@ function skanuj(){
   nastJest=filtr&&!cexTak&&!!(wiecej(document)||nastepna(document));
   stylU.media='';
   if(tymcz&&(scrollX!==sx||scrollY!==sy))scrollTo({left:sx,top:sy,behavior:'instant'});
-  rysuj();
+  rysuj(jest);
   if(filtr&&opt.a&&nastJest&&!dz)dociagnij();
 }
 /* wszystkie pasujące kafelki w dokumencie (stronie albo ramce z kolejną stroną wyników) */
@@ -310,9 +326,11 @@ function nastepna(doc){
 const WIECEJ=/^((pokaż|pokaz|załaduj|zaladuj|wczytaj|zobacz) (więcej|wiecej)( (wyników|wynikow|produktów|produktow|ofert|gier))?|(load|show|see|view) more( results| products)?)$/i;
 function wiecej(doc){
   if(!siatka||doc!==document)return null;
+  /* zwykły link (także wokół przycisku) wyprowadziłby z wyników na inną stronę */
+  const link=x=>{const a=x.closest('a[href]');return!!a&&!/^\s*(#|javascript:)/i.test(a.getAttribute('href'))};
   for(const x of doc.querySelectorAll('button,a,[role=button]')){
     const t=(x.textContent||'').replace(/\s+/g,' ').trim();
-    if(t.length<40&&WIECEJ.test(t)&&!x.disabled&&!x.closest('aside,[data-gzl-dociag]')&&(siatka.compareDocumentPosition(x)&(Node.DOCUMENT_POSITION_FOLLOWING|Node.DOCUMENT_POSITION_CONTAINED_BY))&&widac(x))return x;
+    if(t.length<40&&WIECEJ.test(t)&&!x.disabled&&!link(x)&&!x.closest('aside,[data-gzl-dociag]')&&(siatka.compareDocumentPosition(x)&(Node.DOCUMENT_POSITION_FOLLOWING|Node.DOCUMENT_POSITION_CONTAINED_BY))&&widac(x))return x;
   }
   return null;
 }
@@ -455,7 +473,7 @@ const CEXZNANE=new Set('stext page superCatId superCatName productLineId product
 const CEXKAT={'Xbox Gry':['xbox'],'Xbox Smart Delivery Gry':['xone','xs']};
 let cx=null,ukr2=new Set();
 const cxHost=$c('div');cxHost.dataset.gzlCex='';
-const cxCien=cxHost.attachShadow({mode:'open'});
+const cxCien=cxHost.attachShadow({mode:'open'});tylkoLudzie(cxCien);
 /* panel CeX w stylu biblioteki: czerwony nagłówek w kratkę, karty jak kafelki konsol (kolorowe tło w kratkę pod okładką) */
 cxCien.append($c('style',{textContent:`
 :host{display:block;margin:0 0 32px;--r:#d8152d;--r2:#a80f22;--ink:#141a26;--soft:#4c586e;--pan2:#e3e8f0;--line:#d5dce7;--y:#12873f;--m:#ffc21a;--p:#2667d6;--f:GzlRubik,Rubik,system-ui,sans-serif;
@@ -717,7 +735,7 @@ const stylU=$c('style',{textContent:'[data-gzl-ukr],[data-gzl-ukr2]{display:none
 /* ---------- Pasek z przełącznikiem ---------- */
 /* Wygląd jak w bibliotece: Rubik, czerwony nagłówek w kratkę, białe karty z miękkim cieniem, zielony = na liście */
 const host_=$c('div');host_.style.cssText='all:initial;position:fixed;left:14px;bottom:14px;z-index:2147483647';
-const cien=host_.attachShadow({mode:'open'});let menu=false,wkl=false,poz='',menuNowe=false,zwin=!!GM_getValue('zwin',false);
+const cien=host_.attachShadow({mode:'open'});tylkoLudzie(cien);let menu=false,wkl=false,poz='',menuNowe=false,zwin=!!GM_getValue('zwin',false);
 const IK={
   pad:'<path d="M6 9h4M8 7v4M15 10h.01M18 8h.01"/><path d="M7 5h10a5 5 0 0 1 4.9 6l-.9 4.6a2.6 2.6 0 0 1-4.6 1.1L14.6 15H9.4l-1.8 1.7a2.6 2.6 0 0 1-4.6-1.1L2.1 11A5 5 0 0 1 7 5Z"/>',
   zeb:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
@@ -802,8 +820,8 @@ const pud=$c('div',{className:'w'});cien.append(pud);
 /* pole na wklejaną listę żyje między odświeżeniami paska, żeby nie znikał wpisany tekst */
 const taLista=$c('textarea',{placeholder:'Wklej tu listę skopiowaną z biblioteki (zakładka Konsole → „Kopiuj listę do wtyczki”)',spellcheck:false});let blLista='';
 const sw=()=>$c('i',{className:'sw'});
-function rysuj(){
-  const pokaz=str[host]!=='u'&&(czySklep()||on&&lista.length);
+function rysuj(skl=jest){
+  const pokaz=str[host]!=='u'&&(skl||on&&lista.length);
   if(!pokaz){if(host_.isConnected)host_.remove();return}
   if(!host_.isConnected)document.documentElement.append(host_);
   /* na CeX z całym wynikiem liczą się gry z panelu, a nie z tej jednej strony */
@@ -900,8 +918,8 @@ GM_registerMenuCommand('Pokazuj wszystkie gry albo tylko z listy',()=>ustawTryb(
 GM_registerMenuCommand('Pokaż pasek na tej stronie',()=>strona('t'));
 GM_registerMenuCommand('Ukryj pasek na tej stronie',()=>strona('u'));
 /* Alt+Shift+G: na stronie z ukrytym paskiem najpierw go przywraca, dopiero potem włącza i wyłącza zaznaczanie */
-function recznie(){const ukryty=str[host]==='u';if(ukryty||!on&&!czySklep()){str={...str,[host]:'t'};GM_setValue('strony',str)}if(ukryty&&on){poz='';skanuj();return}wlacz(!on)}
-addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyG'){e.preventDefault();recznie()}},true);
+function recznie(){const ukryty=str[host]==='u';if(ukryty||!on&&!jest){str={...str,[host]:'t'};GM_setValue('strony',str)}if(ukryty&&on){poz='';skanuj();return}wlacz(!on)}
+addEventListener('keydown',e=>{if(e.isTrusted===false)return;if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyG'){e.preventDefault();recznie()}},true);
 GM_addValueChangeListener('on',(k,a,b,z)=>{if(z&&on!==!!b){on=!!b;skanuj()}});
 GM_addValueChangeListener('opt',(k,a,b,z)=>{if(z){opt=Object.assign({m:1,n:1,p:1,a:0},b);skanuj()}});
 GM_addValueChangeListener('tryb',(k,a,b,z)=>{const v=b==='l'?'l':'w';if(z&&tryb!==v){tryb=v;if(v!=='l')usunDociag();skanuj()}});
@@ -912,7 +930,7 @@ let cz=0,pier=0;
 const pozniej=()=>{const t=Date.now();if(!cz)pier=t;clearTimeout(cz);cz=setTimeout(()=>{cz=0;skanuj()},t-pier>900?0:220)};
 wczytaj();skanuj();
 // lista z Dysku: przy wejściu na rozpoznany sklep, najwyżej co 15 minut (zmiana przychodzi przez GM_addValueChangeListener)
-setTimeout(()=>{if(on&&czySklep())zDysku(false)},1500);
+setTimeout(()=>{if(on&&jest)zDysku(false)},1500);
 new MutationObserver(z=>{if(z.some(m=>m.target!==styl&&!(m.target.closest&&m.target.closest('style,script'))))pozniej()}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['src','alt','title','href']});
 addEventListener('load',pozniej);addEventListener('resize',pozniej);
 /* sklepy zmieniają adres wyników bez przeładowania (filtry, kategorie); wtedy też sprawdzam stronę od nowa */
