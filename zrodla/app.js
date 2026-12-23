@@ -228,6 +228,7 @@
     timer = setTimeout(flush, ms);
   };
   function push(K, ids) {
+    syMark(K, ids);
     for (const i of ids) dirty.add(K + "~" + shard(K, i));
     if (ready) later(900);
   }
@@ -261,7 +262,7 @@
     if (NET) {
       for (const e of $$("[data-full]")) e.remove();
       $("bout").hidden = $("save").hidden = $("saveall").hidden = false;
-      sync(LS ? "Wybory zapisują się w tej przeglądarce. Żeby przenieść je na inne urządzenie albo do wersji w Claude, użyj kopii." : NOLS);
+      sync(LS ? "Wybory zapisują się w tej przeglądarce. Kopię zapiszesz i wczytasz przyciskami obok." : NOLS);
       dl = {
         save: async ({ filename, data }) => {
           const a = document.createElement("a");
@@ -357,6 +358,143 @@
     );
     assets = await use("assets");
     covUi();
+  }
+
+  /* Synchronizacja przez Dysk Google. Skrypt Google Apps Script na koncie użytkowniczki trzyma wybory w pliku
+     na jej Dysku i scala je (wygrywa nowszy wpis). Adres skryptu z kluczem („kod synchronizacji”) jest tylko
+     w pamięci tej przeglądarki, nigdy w kodzie strony. Strona wysyła zmienione wybory kilka sekund po kliknięciu
+     i pobiera nowe przy starcie, po powrocie do karty i co kilka minut. */
+  const SYK = "synchronizacja-v1",
+    SYRE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec\?k=[\w-]{16,}$/;
+  let sy = (() => {
+      try {
+        const o = JSON.parse(localStorage.getItem(SYK) || "null");
+        return o && SYRE.test(o.u) ? o : null;
+      } catch (e) {
+        return null;
+      }
+    })(),
+    syD = {},
+    syAll = true,
+    syBusy = false,
+    syIn = false,
+    syT = 0,
+    syW = "";
+  const syKeep = () => {
+    try {
+      if (sy) localStorage.setItem(SYK, JSON.stringify(sy));
+      else localStorage.removeItem(SYK);
+    } catch (e) {}
+  };
+  function syMark(K, ids) {
+    if (!sy || syIn) return;
+    const s = (syD[K] = syD[K] || new Set());
+    for (const i of ids) s.add(i);
+    syLater(4000);
+  }
+  const syLater = (ms) => {
+    clearTimeout(syT);
+    syT = setTimeout(syGo, ms);
+  };
+  const odswiezWidok = () => {
+    if (ui.tab === "konsole") konsole();
+    else if (ui.tab === "karty") marks();
+    else view();
+  };
+  async function syGo() {
+    if (!sy || syBusy) return;
+    if (document.hidden && !Object.keys(syD).length) return;
+    syBusy = true;
+    const wyslane = syD,
+      s = {};
+    syD = {};
+    if (syAll) {
+      for (const K in ST) if (Object.keys(ST[K]).length) s[K] = ST[K];
+    } else
+      for (const K in wyslane) {
+        s[K] = {};
+        for (const i of wyslane[K]) if (ST[K] && ST[K][i] != null) s[K][i] = ST[K][i];
+      }
+    const w = wtO && wtO !== syW ? wtO : "";
+    try {
+      const r = await fetch(sy.u, { method: "POST", body: JSON.stringify({ s, x: dodatkiKopia(), w }) });
+      if (!r.ok) throw Error("serwer odpowiada " + r.status);
+      const d = await r.json();
+      if (!d.ok) throw Error(d.blad || "błąd skryptu");
+      syIn = true;
+      let n = 0;
+      try {
+        n = merge(d.s || {});
+        dodatkiWczytaj(d.x);
+      } finally {
+        syIn = false;
+      }
+      if (w) syW = w;
+      syAll = false;
+      sy.t = Date.now();
+      sy.e = "";
+      syKeep();
+      if (n) odswiezWidok();
+    } catch (e) {
+      for (const K in wyslane) {
+        const z = (syD[K] = syD[K] || new Set());
+        for (const i of wyslane[K]) z.add(i);
+      }
+      sy.e = e && e.message ? e.message : String(e);
+      syKeep();
+      syLater(60000);
+    } finally {
+      syBusy = false;
+      syUi();
+      if (Object.keys(syD).length && !sy.e) syLater(4000);
+    }
+  }
+  function syUi() {
+    const e = $("sys"),
+      gdzie = sy ? "" : "Wybory są tylko w tej przeglądarce. ";
+    const godz = (t) => new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    const t = !sy
+      ? "Wybory są tylko w tej przeglądarce. Połącz z Dyskiem Google, żeby mieć je na każdym urządzeniu."
+      : sy.e
+        ? `Synchronizacja chwilowo nie działa (${sy.e}). Wybory są bezpieczne w tej przeglądarce; spróbuję ponownie za minutę.`
+        : sy.t
+          ? `Połączono z Dyskiem Google. Ostatnia synchronizacja: ${godz(sy.t)}.`
+          : "Połączono z Dyskiem Google. Synchronizuję…";
+    if (e) e.textContent = t;
+    if ($("sync")) $("sync").textContent = sy ? t : gdzie + "Kopię zapiszesz i wczytasz przyciskami obok.";
+    if ($("sybtn")) $("sybtn").textContent = sy ? "Synchronizuj teraz" : "Wklej kod synchronizacji";
+    if ($("syoff")) $("syoff").hidden = !sy;
+  }
+  function syUstaw(u) {
+    u = (u || "").trim();
+    if (!SYRE.test(u)) return false;
+    sy = { u, t: 0, e: "" };
+    syAll = true;
+    syKeep();
+    syUi();
+    syGo();
+    return true;
+  }
+  function syStart() {
+    // link parujący: …/#sync=<kod>; po odczytaniu usuwam go z paska adresu
+    const m = /^#sync=(.+)$/.exec(location.hash);
+    if (m) {
+      history.replaceState(null, "", location.pathname + location.search);
+      const u = decodeURIComponent(m[1]);
+      if (!sy || sy.u !== u) {
+        if (SYRE.test(u) && confirm("Połączyć tę przeglądarkę z Twoim Dyskiem Google? Wybory z tego urządzenia i z Dysku połączą się, a potem będą synchronizować się same."))
+          syUstaw(u);
+      }
+    }
+    syUi();
+    if (sy) syGo();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && sy && Date.now() - (sy.t || 0) > 20000) syGo();
+      if (document.hidden && Object.keys(syD).length) syGo();
+    });
+    setInterval(() => {
+      if (sy && !document.hidden) syGo();
+    }, 300000);
   }
 
   /* Obrazki z publicznych zbiorów. u: linie „[nr zbioru]rodzaje|plik” (b okładka, s ekran, t tytuł) albo „@…” ze sklepu; „~” = inna wersja gry */
@@ -472,6 +610,8 @@
     const a = [];
     for (let k = 0; k < Math.min(m, n); k++) a.push(go(k));
     const f = Promise.all(a);
+    // na telefonie nie pobieram w tle wszystkich zestawów okładek platformy; pobierają się, gdy są widoczne
+    if (matchMedia("(pointer:coarse)").matches || (navigator.connection && navigator.connection.saveData)) return f;
     f.then(() => {
       let k = n;
       const next = () => {
@@ -621,11 +761,12 @@
         x = ((n % 64) % 8) * 168,
         y = ((n % 64) >> 3) * 176,
         f = (a, b) => (b > 0 ? (a / b) * 100 : 0),
-        o = NET && (big || devicePixelRatio > 1.4) ? net(big ? chain(g) : mini(g), big) : null;
+        // małe kafelki tylko z gotowego zestawu (bez drugiej kopii z sieci, oszczędza dane na telefonie)
+        o = NET && big ? net(chain(g), big) : null;
       return `<span class="pic sh" role="img" aria-label="${esc(g.t)}" style="--r:${w / h}"><i style="background:url(${okf(pid, n >> 6)}) ${f(x, SW - w)}% ${f(y, SH - h)}%/${(SW / w) * 100}% ${(SH / h) * 100}%"></i>${o ? o[1] : ""}</span>`;
     }
     if (local(g))
-      return `<span class="pic sh" role="img" aria-label="${esc(g.t)}" style="--r:1"><i style="background:url(${local(g)}) center/cover"></i>${big && g.u ? net(chain(g), 1)[1] : ""}</span>`;
+      return `<span class="pic sh" role="img" aria-label="${esc(g.t)}" style="--r:1"><i style="background:url(${local(g)}) center/cover"></i>${big && g.u ? (net(chain(g), 1) || [])[1] || "" : ""}</span>`;
     if (NET && g.u) {
       const o = net(big ? [...mini(g).slice(0, 1), ...chain(g)] : mini(g), big);
       if (o) return `<span class="pic cz" style="--r:${o[0]}">${ph(g)}${o[1]}</span>`;
@@ -1478,6 +1619,7 @@
     setDev(ui.dv || "3ds", t === "konsole" ? "" : t);
     cloud();
     wtLater();
+    syStart();
   }
   const CRED =
     'Okładki i ekrany z gier wczytują się na bieżąco z publicznych zbiorów: <a href="https://github.com/libretro-thumbnails">libretro-thumbnails</a>, <a href="https://github.com/ghost-land/3dsdb">3dsdb</a>, <a href="https://github.com/xenia-manager/x360db">x360db</a>, <a href="https://github.com/xlenore/psx-covers">psx-covers i ps2-covers</a>, <a href="https://www.gametdb.com/">GameTDB</a>, eShop i PlayStation Store. Potrzebny jest internet. Prawa do nich mają wydawcy gier.';
@@ -1689,7 +1831,7 @@
       ok = document.documentElement.dataset.wtyczka;
     e.textContent = ok
       ? `Połączona. W sklepach zobaczysz ${n} ${pl(n)} z listy, a zmiany stąd przechodzą same.`
-      : "Zaznacza w sklepach internetowych gry z Twojej listy. Skopiuj listę, a potem w sklepie otwórz menu ⋯ na pasku „Moja lista” i wybierz „Wklej listę”.";
+      : "Zaznacza w sklepach internetowych gry z Twojej listy. Po zainstalowaniu wtyczki lista przechodzi sama, gdy otworzysz tę stronę (a przy połączonym Dysku Google także na innych komputerach). Ręcznie: skopiuj listę, w sklepie kliknij zębatkę na pasku „Moja lista” i wybierz „Wklej listę ręcznie”.";
   }
   new MutationObserver(wtUi).observe(document.documentElement, { attributes: true, attributeFilter: ["data-wtyczka"] });
   /* Kopia wyborów: jeden plik, ten sam format w obu wersjach; wygrywa nowszy wpis */
@@ -1965,7 +2107,21 @@
         x.m,
       );
       card();
-    } else if (b.id === "tundo") {
+    } else if (b.id === "sybtn") {
+      if (sy) {
+        sy.e = "";
+        syGo();
+      } else {
+        const u = prompt("Wklej kod synchronizacji (adres zaczynający się od https://script.google.com/macros/…):");
+        if (u != null && !syUstaw(u)) alert("To nie wygląda na kod synchronizacji. Sprawdź, czy skopiowałaś cały adres razem z „?k=…” na końcu.");
+      }
+    } else if (b.id === "syoff")
+      twice(b, "Na pewno odłączyć? Wybory zostaną w przeglądarce", () => {
+        sy = null;
+        syKeep();
+        syUi();
+      });
+    else if (b.id === "tundo") {
       undo();
       if (ui.tab === "karty") card();
       else view();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.4.0
+// @version      1.5.0
 // @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
@@ -16,6 +16,9 @@
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        GM_registerMenuCommand
+// @grant        GM_xmlhttpRequest
+// @connect      script.google.com
+// @connect      script.googleusercontent.com
 // ==/UserScript==
 (()=>{'use strict';
 /* Wspólne dla biblioteki i wtyczki: sprowadza tytuł do porównywalnej postaci */
@@ -63,6 +66,19 @@ const $c=(t,a={},...d)=>{const e=document.createElement(t);for(const k in a)k in
 const odm=n=>n===1?'gra':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'gry':'gier';
 const odmW=n=>n===1?'wynik':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'wyniki':'wyników';
 
+/* ---------- Lista z Dysku Google (ten sam kod synchronizacji co w bibliotece) ---------- */
+const SYRE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec\?k=[\w-]{16,}$/;
+function zDysku(sila){
+  const u=GM_getValue('sync','');if(!SYRE.test(u))return;
+  const t=+GM_getValue('syncT',0)||0;if(!sila&&Date.now()-t<15*60e3)return;
+  GM_setValue('syncT',Date.now());
+  GM_xmlhttpRequest({method:'GET',url:u+'&co=w',timeout:30000,onload:r=>{try{
+    const o=JSON.parse(r.responseText);if(!o.ok||!o.w)return;const d=JSON.parse(o.w);if(d.v!==1||!Array.isArray(d.gry)||!d.gry.length)return;
+    let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
+    if(s&&Array.isArray(s.gry)&&(+s.ts||0)>=(+d.ts||0))return;
+    GM_setValue('lista',o.w);wczytaj();skanuj()}catch(e){}}});
+}
+
 /* ---------- Strona z biblioteką: odbierz listę ---------- */
 if(document.querySelector('meta[name="biblioteka-gier"]')){
   /* Listę przyjmuję tylko z adresów biblioteki (lokalnie, z pliku albo z GitHub Pages) i tylko nowszą od zapisanej.
@@ -73,7 +89,10 @@ if(document.querySelector('meta[name="biblioteka-gier"]')){
     try{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.gry))return;last=t;document.documentElement.dataset.wtyczka=d.gry.length;
       let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
       if(s&&Array.isArray(s.gry)&&((+s.ts||0)>(+d.ts||0)||s.gry.length&&!d.gry.length))return;
-      if(GM_getValue('lista','')!==t)GM_setValue('lista',t)}catch(e){}};
+      if(GM_getValue('lista','')!==t)GM_setValue('lista',t)}catch(e){}
+    // kod synchronizacji z biblioteki: dzięki niemu wtyczka sama pobiera listę z Dysku Google na każdym komputerze
+    try{const o=JSON.parse(localStorage.getItem('synchronizacja-v1')||'null');const u=o&&o.u||'';
+      if(SYRE.test(u)&&GM_getValue('sync','')!==u)GM_setValue('sync',u)}catch(e){}};
   bierz();setInterval(()=>{if(!document.hidden)bierz()},1500);addEventListener('pagehide',bierz);document.addEventListener('visibilitychange',bierz);return;
 }
 if(location.protocol==='file:')return;
@@ -892,6 +911,8 @@ GM_addValueChangeListener('lista',(k,a,b,z)=>{if(z){wczytaj();poz='';usunDociag(
 let cz=0,pier=0;
 const pozniej=()=>{const t=Date.now();if(!cz)pier=t;clearTimeout(cz);cz=setTimeout(()=>{cz=0;skanuj()},t-pier>900?0:220)};
 wczytaj();skanuj();
+// lista z Dysku: przy wejściu na rozpoznany sklep, najwyżej co 15 minut (zmiana przychodzi przez GM_addValueChangeListener)
+setTimeout(()=>{if(on&&czySklep())zDysku(false)},1500);
 new MutationObserver(z=>{if(z.some(m=>m.target!==styl&&!(m.target.closest&&m.target.closest('style,script'))))pozniej()}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['src','alt','title','href']});
 addEventListener('load',pozniej);addEventListener('resize',pozniej);
 /* sklepy zmieniają adres wyników bez przeładowania (filtry, kategorie); wtedy też sprawdzam stronę od nowa */

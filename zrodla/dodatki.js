@@ -40,7 +40,9 @@
     OP[p] = d;
     odswiez();
   };
-  zaladuj("wersje.js").catch((e) => console.warn("[dodatki]", e.message));
+  // spis wersji (ok. 0,5 MB po kompresji) dopiero po pokazaniu strony, żeby nie spowalniał startu na telefonie
+  const poStarcie = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 1200));
+  poStarcie(() => zaladuj("wersje.js").catch((e) => console.warn("[dodatki]", e.message)));
   const opisy = (p) =>
     OPL[p] ||
     (OPL[p] = zaladuj("opisy/" + p + ".js").catch(() => {
@@ -118,7 +120,8 @@
         : pl
           ? 'Z angielskiej Wikipedii, przetłumaczone automatycznie (mogą być błędy) · <button class="bx-jz" data-bxj="en">oryginał</button>'
           : `Z angielskiej Wikipedii${mt ? ' · <button class="bx-jz" data-bxj="pl">po polsku</button>' : ""}`;
-    return `<div class="bx-op" data-bxop="${esc(p + ":" + i)}"><p class="bx-t" lang="${pl ? "pl" : j}" title="Kliknij, żeby rozwinąć">${esc(pl ? mt : t)}</p><p class="bx-zr">${zr} · <a href="${u}" target="_blank" rel="noopener">cały artykuł</a></p></div>`;
+    // licencja tekstów Wikipedii: CC BY-SA 4.0 (fragment wstępu, czasem skrócony; tłumaczenie to utwór zależny na tej samej licencji)
+    return `<div class="bx-op" data-bxop="${esc(p + ":" + i)}"><p class="bx-t" lang="${pl ? "pl" : j}" title="Kliknij, żeby rozwinąć">${esc(pl ? mt : t)}</p><p class="bx-zr">${zr} · <a href="${u}" target="_blank" rel="noopener">cały artykuł</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener license" title="Fragment artykułu Wikipedii na licencji CC BY-SA 4.0">CC BY-SA</a></p></div>`;
   }
   BX.opis = (g, p) => {
     p = p || (A && A.pid);
