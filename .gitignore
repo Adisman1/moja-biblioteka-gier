@@ -1,0 +1,4 @@
+narzedzia/robocze/
+__pycache__/
+*.tmp
+docs/okl/*-brak*.txt

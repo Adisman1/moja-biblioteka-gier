@@ -1,0 +1,1119 @@
+{
+ "_opis": "Porównania wersji tej samej gry na różnych platformach. k = tytuł grupy (dowolny tytuł z grupy), p = znaczniki platform: naj (najlepsza/polecana), oryg (oryginał), inna (inna gra o tym tytule), nowa (nowa gra/reboot), port (przeróbka), slaba (wyraźnie słabsza), remake. t = tekst dla Vanessy. l = połączenia różnych tytułów w jedną grupę. m = przeniesienie gry do innej grupy (np. inne nazwy w USA).",
+ "l": [
+  {
+   "g": [
+    [
+     "nes",
+     "Smash T.V."
+    ],
+    [
+     "snes",
+     "Super Smash T.V."
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "gb",
+     "The Legend of Zelda: Link's Awakening"
+    ],
+    [
+     "gbc",
+     "The Legend of Zelda: Link's Awakening DX"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Super Mario Bros. 3"
+    ],
+    [
+     "gba",
+     "Super Mario Advance 4: Super Mario Bros. 3"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "snes",
+     "Super Mario World"
+    ],
+    [
+     "gba",
+     "Super Mario Advance 2: Super Mario World"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "snes",
+     "Super Mario World 2: Yoshi's Island"
+    ],
+    [
+     "gba",
+     "Super Mario Advance 3: Yoshi's Island"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Super Mario Bros. 2"
+    ],
+    [
+     "gba",
+     "Super Mario Advance"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "snes",
+     "The Legend of Zelda: A Link to the Past"
+    ],
+    [
+     "gba",
+     "The Legend of Zelda: A Link to the Past & Four Swords"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Metroid"
+    ],
+    [
+     "gba",
+     "Metroid: Zero Mission"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Kirby's Adventure"
+    ],
+    [
+     "gba",
+     "Kirby: Nightmare in Dream Land"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Final Fantasy"
+    ],
+    [
+     "gba",
+     "Final Fantasy I & II: Dawn of Souls"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "gba",
+     "Final Fantasy IV Advance"
+    ],
+    [
+     "switch",
+     "FINAL FANTASY IV"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "gba",
+     "Final Fantasy V Advance"
+    ],
+    [
+     "switch",
+     "FINAL FANTASY V"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "gba",
+     "Final Fantasy VI Advance"
+    ],
+    [
+     "switch",
+     "FINAL FANTASY VI"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "snes",
+     "Donkey Kong Country 2: Diddy's Kong Quest"
+    ],
+    [
+     "gba",
+     "Donkey Kong Country 2"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "snes",
+     "Donkey Kong Country 3: Dixie Kong's Double Trouble!"
+    ],
+    [
+     "gba",
+     "Donkey Kong Country 3"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "md",
+     "Earthworm Jim"
+    ],
+    [
+     "mcd",
+     "Earthworm Jim: Special Edition"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "md",
+     "Flashback"
+    ],
+    [
+     "md",
+     "Flashback: The Quest for Identity"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "snes",
+     "Super Ghouls 'N Ghosts"
+    ],
+    [
+     "gba",
+     "Super Ghouls'n Ghosts"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Yoshi"
+    ],
+    [
+     "gb",
+     "Yoshi"
+    ],
+    [
+     "gb",
+     "Mario & Yoshi"
+    ],
+    [
+     "nes",
+     "Mario & Yoshi"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "nes",
+     "Mega Man 2"
+    ],
+    [
+     "gb",
+     "Mega Man II"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "gba",
+     "Lunar Legend"
+    ],
+    [
+     "mcd",
+     "Lunar: The Silver Star"
+    ],
+    [
+     "ps1",
+     "Lunar: Silver Star Story Complete"
+    ]
+   ]
+  },
+  {
+   "g": [
+    [
+     "gba",
+     "Sword of Mana"
+    ],
+    [
+     "gb",
+     "Final Fantasy Adventure"
+    ],
+    [
+     "gb",
+     "Mystic Quest"
+    ]
+   ]
+  }
+ ],
+ "m": [
+  {
+   "z": [
+    "snes",
+    "Final Fantasy II"
+   ],
+   "do": [
+    "gba",
+    "Final Fantasy IV Advance"
+   ]
+  },
+  {
+   "z": [
+    "snes",
+    "Final Fantasy III"
+   ],
+   "do": [
+    "gba",
+    "Final Fantasy VI Advance"
+   ]
+  }
+ ],
+ "w": [
+  {
+   "k": "Smash T.V.",
+   "p": {
+    "mame": "oryg",
+    "snes": "naj",
+    "nes": "slaba",
+    "md": "port",
+    "sms": "port",
+    "gg": "port",
+    "xbla": "kopia"
+   },
+   "t": "Oryginał to automat z 1990. Z wersji domowych najlepsza jest SNES: płynna, bliska automatowi i wygodna, bo strzelasz przyciskami w czterech kierunkach. Wersja na NES jest wyraźnie słabsza, a konsole Segi są gdzieś pomiędzy. Na Xboksie 360 to kopia automatu."
+  },
+  {
+   "k": "The Addams Family",
+   "p": {
+    "snes": "naj",
+    "nes": "slaba",
+    "gb": "port",
+    "md": "port",
+    "sms": "port",
+    "gg": "port"
+   },
+   "t": "Najlepsza jest wersja na SNES: duża, kolorowa platformówka studia Ocean. Na pozostałych konsolach to ta sama przygoda w prostszej formie. Na NES zamiast ratowania rodziny zbierasz milion dolarów i ta wersja wypada najsłabiej."
+  },
+  {
+   "k": "Aladdin",
+   "p": {
+    "md": "naj",
+    "snes": "naj",
+    "gba": "port",
+    "gbc": "port",
+    "nes": "port",
+    "gb": "port",
+    "sms": "inna",
+    "gg": "inna"
+   },
+   "t": "To dwie różne gry i obie warto ograć. Na Mega Drive (Virgin) walczysz szablą, a animacje robili rysownicy Disneya. Na SNES (Capcom) jest więcej skakania i zręczności. GBA to przeróbka wersji z SNES, a GBC, NES i Game Boy przerabiają wersję z Mega Drive. Na Master System i Game Gear to jeszcze inna, prostsza gra. Wersja z Mega Drive jest też w zestawie Disney Classic Games na PS4 i Switchu."
+  },
+  {
+   "k": "The Lion King",
+   "p": {
+    "md": "naj",
+    "snes": "naj",
+    "nes": "port",
+    "gb": "port",
+    "sms": "port",
+    "gg": "port"
+   },
+   "t": "Na Mega Drive i SNES to prawie ta sama, bardzo dobra (i trudna) platformówka, z drobnymi różnicami w grafice i dźwięku. Wersje na NES, Game Boy, Master System i Game Gear to uproszczone przeróbki. Wersje z 16 bitów są też w zestawie Disney Classic Games na PS4 i Switchu."
+  },
+  {
+   "k": "Jurassic Park",
+   "p": {
+    "md": "inna",
+    "snes": "inna",
+    "nes": "inna",
+    "gb": "inna",
+    "mcd": "inna",
+    "mame": "inna",
+    "sms": "inna",
+    "gg": "inna"
+   },
+   "t": "Każda wersja to inna gra. Na Mega Drive platformówka (można grać też raptorem), na SNES widok z góry na zewnątrz i korytarze z oczu postaci, na NES i Game Boy prostsza akcja z widokiem z góry, na Master System i Game Gear osobna platformówka, na Mega CD gra przygodowa, a na automatach strzelanka."
+  },
+  {
+   "k": "Mortal Kombat",
+   "p": {
+    "mame": "oryg",
+    "snes": "port",
+    "md": "port",
+    "mcd": "port",
+    "gb": "slaba",
+    "gg": "slaba",
+    "sms": "slaba",
+    "x360": "nowa"
+   },
+   "t": "Oryginał to automat z 1992. SNES jest ładniejsza i bliżej automatu, ale ocenzurowana: zamiast krwi pot i łagodniejsze ciosy kończące. Na Mega Drive grafika słabsza, ale kod przywraca krew, a na Mega CD krew jest od razu. Game Boy, Game Gear i Master System to mocno okrojone wersje. Uwaga: Mortal Kombat na Xboksa 360 (2011) to zupełnie nowa gra, która zaczyna serię od nowa."
+  },
+  {
+   "k": "Mortal Kombat II",
+   "p": {
+    "mame": "oryg",
+    "snes": "naj",
+    "md": "port",
+    "gb": "slaba",
+    "gg": "slaba",
+    "sms": "slaba"
+   },
+   "t": "Z wersji domowych najbliżej automatu jest SNES, ale wersja na Mega Drive też jest bardzo dobra. Obie są bez cenzury. Game Boy, Game Gear i Master System dostały mocno okrojone wersje."
+  },
+  {
+   "k": "Mortal Kombat 3",
+   "p": {
+    "mame": "oryg",
+    "ps1": "naj",
+    "snes": "port",
+    "md": "port",
+    "gb": "slaba",
+    "gg": "slaba",
+    "sms": "slaba"
+   },
+   "t": "Najbliżej automatu jest PS1 (z krótkim wczytywaniem przy przemianach Shang Tsunga). SNES i Mega Drive są dobre, choć z mniejszą liczbą klatek animacji. Wersje na Game Boy, Game Gear i Master System są mocno okrojone."
+  },
+  {
+   "k": "Double Dragon",
+   "p": {
+    "nes": "inna",
+    "sms": "naj",
+    "gb": "port",
+    "ps4": "kopia",
+    "switch": "kopia",
+    "a26": "slaba",
+    "a78": "slaba"
+   },
+   "t": "Oryginał to automat z grą we dwoje. Na NES to mocno przerobiona, bardzo dobra wersja, ale fabułę przechodzi się samemu, a nowe ciosy zdobywa się z czasem. Bliżej automatu jest wersja na Master System. Game Boy ma osobną przeróbkę. Arcade Archives na PS4 i Switchu to wierna kopia automatu."
+  },
+  {
+   "k": "Double Dragon II: The Revenge",
+   "p": {
+    "mame": "oryg",
+    "nes": "naj",
+    "md": "port",
+    "ps4": "oryg",
+    "switch": "oryg"
+   },
+   "t": "Wersja na NES to zupełnie inna gra niż automat: przerywniki z fabułą, etapy platformowe i gra we dwoje. Często uchodzi za najlepszą część serii. Mega Drive trzyma się bliżej automatu, a Arcade Archives na PS4 i Switchu to kopia automatu."
+  },
+  {
+   "k": "Golden Axe",
+   "p": {
+    "mame": "oryg",
+    "md": "naj",
+    "sms": "slaba",
+    "xbla": "port"
+   },
+   "t": "Oryginał to automat. Wersja na Mega Drive jest bardzo dobra i ma grę we dwoje. Na Master System gra tylko jedna osoba i tylko jedną postacią, więc to wyraźnie słabsza przeróbka."
+  },
+  {
+   "k": "Tetris",
+   "p": {
+    "gb": "naj",
+    "nes": "naj",
+    "mame": "inna"
+   },
+   "t": "Najsłynniejsza jest wersja na Game Boy, z muzyką Korobeiniki i grą we dwoje przez kabel. Wersja na NES to też klasyk, to w nią gra się na mistrzostwach świata. Automat Atari to osobna wersja."
+  },
+  {
+   "k": "Donkey Kong Country",
+   "p": {
+    "snes": "naj",
+    "gba": "port",
+    "gbc": "port"
+   },
+   "t": "Oryginał na SNES ma najlepszą grafikę i muzykę. GBA to przeróbka z dodatkami (minigry, tryb na czas), ale ze słabszym dźwiękiem i rozjaśnionymi kolorami. Na GBC to uproszczona wersja z kilkoma nowościami."
+  },
+  {
+   "k": "Donkey Kong Country 2: Diddy's Kong Quest",
+   "p": {
+    "snes": "naj",
+    "gba": "port"
+   },
+   "t": "Oryginał na SNES ma najlepszą grafikę i słynną muzykę. GBA to przeróbka z minigrami i dodatkowymi znajdźkami, ale ze słabszym dźwiękiem i jaśniejszymi kolorami."
+  },
+  {
+   "k": "Donkey Kong Country 3: Dixie Kong's Double Trouble!",
+   "p": {
+    "snes": "naj",
+    "gba": "naj"
+   },
+   "t": "Obie wersje warto. Na GBA jest nowa muzyka (David Wise) i dodatkowy świat z nowymi poziomami, a SNES ma lepszą oprawę i oryginalną ścieżkę dźwiękową."
+  },
+  {
+   "k": "Earthworm Jim",
+   "p": {
+    "md": "naj",
+    "snes": "naj",
+    "mcd": "naj",
+    "gba": "slaba",
+    "gb": "slaba",
+    "gg": "slaba",
+    "sms": "slaba"
+   },
+   "t": "Najlepsze są wersje na Mega Drive i SNES: na Mega Drive jest jeden dodatkowy poziom, SNES ma bogatsze kolory. Najwięcej zawartości ma Special Edition na Mega CD. Wersja na GBA jest słabo oceniana (gorszy dźwięk i sterowanie), a Game Boy, Game Gear i Master System to mocno okrojone przeróbki."
+  },
+  {
+   "k": "Earthworm Jim 2",
+   "p": {
+    "md": "naj",
+    "snes": "naj",
+    "gba": "slaba",
+    "ps1": "port",
+    "sat": "port"
+   },
+   "t": "Na Mega Drive i SNES obie wersje są dobre. Na PS1 i Saturnie to przeróbki z drobnymi zmianami. Wersja na GBA ma słabą opinię."
+  },
+  {
+   "k": "Doom",
+   "p": {
+    "ps1": "naj",
+    "jag": "port",
+    "gba": "port",
+    "snes": "slaba",
+    "32x": "slaba",
+    "sat": "slaba",
+    "3do": "slaba",
+    "xbla": "port",
+    "ps4": "nowa",
+    "switch": "nowa"
+   },
+   "t": "Uwaga: DOOM na PS4 i Switchu to nowa gra z 2016 roku, a nie klasyk z 1993 (klasyk jest tam jako osobne wydanie). Z wersji retro najlepsza jest PS1, z mroczniejszą muzyką i kolorowym oświetleniem. Dobre są też Jaguar i GBA (przeróbka wersji z Jaguara). SNES, 32X, Saturn i 3DO są wyraźnie słabsze: mało klatek albo wycięte poziomy. Na Xboksie 360 to wierna wersja z PC."
+  },
+  {
+   "k": "The Lost Vikings",
+   "p": {
+    "snes": "oryg",
+    "md": "naj",
+    "gba": "port"
+   },
+   "t": "Oryginał wyszedł na SNES i ma ładniejszą grafikę i muzykę. Wersja na Mega Drive ma za to pięć dodatkowych poziomów i grę we kilka osób. GBA to przeróbka wersji z SNES, wygodna w podróży."
+  },
+  {
+   "k": "Bubble Bobble",
+   "p": {
+    "mame": "oryg",
+    "nes": "naj",
+    "sms": "naj",
+    "gb": "port",
+    "ps4": "kopia",
+    "switch": "kopia"
+   },
+   "t": "Oryginał to automat z grą we dwoje. Na NES i Master System są bardzo dobre przeróbki dla dwóch osób, a na Master System jest aż 200 poziomów. Na Game Boy to uproszczona wersja. Arcade Archives na PS4 i Switchu to kopia automatu."
+  },
+  {
+   "k": "R-Type",
+   "p": {
+    "mame": "oryg",
+    "pce": "naj",
+    "sms": "naj",
+    "gb": "port"
+   },
+   "t": "Oryginał to automat. Najwierniejsza przeróbka jest na PC Engine, a wersja na Master System uchodzi za jedną z najlepszych gier na tę konsolę. Na Game Boy jest okrojona, ale grywalna. W kolorze jest jako R-Type DX na GBC."
+  },
+  {
+   "k": "The Legend of Zelda: Link's Awakening",
+   "p": {
+    "gb": "oryg",
+    "gbc": "naj",
+    "switch": "remake"
+   },
+   "t": "Oryginał jest na Game Boy. Wersja DX na GBC dodaje kolory i nowy loch, a na Switchu to pełny remake z nową grafiką. Fabuła i lochy są prawie takie same, więc wystarczy jedna wersja: najwygodniej DX albo Switch."
+  },
+  {
+   "k": "Super Mario Bros. 3",
+   "p": {
+    "nes": "oryg",
+    "gba": "port"
+   },
+   "t": "Oryginał jest na NES. Super Mario Advance 4 na GBA ma odświeżoną grafikę i dodatki, ale słabszy dźwięk i mniejszy ekran. Obie wersje są świetne."
+  },
+  {
+   "k": "Super Mario World",
+   "p": {
+    "snes": "naj",
+    "gba": "port"
+   },
+   "t": "Oryginał na SNES. W wersji na GBA można grać Luigim, który inaczej skacze, ale obraz jest przycięty, a dźwięk słabszy. Na duży ekran lepszy SNES, w podróży GBA."
+  },
+  {
+   "k": "Super Mario World 2: Yoshi's Island",
+   "p": {
+    "snes": "naj",
+    "gba": "naj"
+   },
+   "t": "Obie wersje są świetne. Na GBA dochodzą nowe poziomy, ale obraz jest przycięty, a dźwięk słabszy."
+  },
+  {
+   "k": "Super Mario Bros. 2",
+   "p": {
+    "nes": "oryg",
+    "gba": "port"
+   },
+   "t": "Super Mario Advance na GBA to odświeżona wersja tej gry, z grafiką z zestawu All-Stars na SNES i drobnymi dodatkami. Oryginał na NES też jest bardzo dobry."
+  },
+  {
+   "k": "The Legend of Zelda: A Link to the Past",
+   "p": {
+    "snes": "naj",
+    "gba": "naj"
+   },
+   "t": "GBA dodaje Four Swords (grę dla kilku osób) i nowy loch po przejściu gry, ale ma przycięty obraz i słabszy dźwięk. Na duży ekran lepszy SNES."
+  },
+  {
+   "k": "Metroid",
+   "p": {
+    "nes": "oryg",
+    "gba": "naj"
+   },
+   "t": "Zero Mission na GBA to pełny remake pierwszego Metroida: nowa grafika, mapa i dodatkowy etap na końcu. Gra się w niego znacznie wygodniej niż w oryginał z NES."
+  },
+  {
+   "k": "Kirby's Adventure",
+   "p": {
+    "nes": "oryg",
+    "gba": "remake"
+   },
+   "t": "Kirby: Nightmare in Dream Land na GBA to remake tej gry z nową grafiką i minigrami. Oryginał na NES też jest świetny."
+  },
+  {
+   "k": "Final Fantasy",
+   "p": {
+    "nes": "oryg",
+    "gba": "port",
+    "ps4": "naj",
+    "switch": "naj"
+   },
+   "t": "Oryginał na NES jest trudny i staroświecki. Dawn of Souls na GBA (razem z Final Fantasy II) jest łatwiejsza i ma dodatkowe lochy. Pixel Remaster na PS4 i Switchu ma nową grafikę i muzykę, więc dziś to najwygodniejsza wersja."
+  },
+  {
+   "k": "Final Fantasy IV Advance",
+   "p": {
+    "snes": "oryg",
+    "gba": "port",
+    "ps4": "naj",
+    "switch": "naj"
+   },
+   "t": "W USA na SNES ta gra nazywała się Final Fantasy II. Wersja na GBA dodaje loch i możliwość zmiany drużyny pod koniec, a Pixel Remaster na PS4 i Switchu ma odświeżoną oprawę."
+  },
+  {
+   "k": "Final Fantasy V Advance",
+   "p": {
+    "gba": "naj",
+    "ps4": "naj",
+    "switch": "naj"
+   },
+   "t": "Obie wersje są dobre. Na GBA dochodzą nowe klasy postaci i loch, a Pixel Remaster na PS4 i Switchu ma nową oprawę."
+  },
+  {
+   "k": "Final Fantasy VI Advance",
+   "p": {
+    "snes": "oryg",
+    "gba": "port",
+    "ps4": "naj",
+    "switch": "naj"
+   },
+   "t": "W USA na SNES ta gra nazywała się Final Fantasy III. GBA dodaje lochy i nowe espery, ale ma słabszy dźwięk. Pixel Remaster na PS4 i Switchu ma nową oprawę."
+  },
+  {
+   "k": "Sonic The Hedgehog",
+   "p": {
+    "md": "naj",
+    "sms": "inna",
+    "gg": "inna",
+    "switch": "port",
+    "xbla": "port",
+    "x360": "nowa"
+   },
+   "t": "Oryginał jest na Mega Drive. Na Master System i Game Gear to osobna, bardzo udana gra 8-bitowa z innymi poziomami, więc warto obie. SEGA AGES na Switchu to wierna wersja z Mega Drive z dodatkami. Uwaga: Sonic the Hedgehog na Xboksa 360 (2006) to zupełnie inna, nowa gra, do tego słabo oceniana."
+  },
+  {
+   "k": "Sonic The Hedgehog 2",
+   "p": {
+    "md": "naj",
+    "sms": "inna",
+    "gg": "inna",
+    "switch": "port",
+    "xbla": "port"
+   },
+   "t": "Na Mega Drive to klasyk z Tailsem. Na Master System i Game Gear to zupełnie inna, trudniejsza gra 8-bitowa. SEGA AGES na Switchu to wersja z Mega Drive z dodatkami."
+  },
+  {
+   "k": "Castle of Illusion Starring Mickey Mouse",
+   "p": {
+    "md": "naj",
+    "sms": "inna",
+    "gg": "inna",
+    "xbla": "remake"
+   },
+   "t": "Na Mega Drive i na Master System/Game Gear to dwie różne gry o tym samym tytule i obie warto. Wersja na Xboksa 360 (2013) to remake gry z Mega Drive w 3D."
+  },
+  {
+   "k": "Strider",
+   "p": {
+    "md": "naj",
+    "nes": "inna",
+    "sms": "port",
+    "ps4": "nowa",
+    "xbla": "nowa"
+   },
+   "t": "Na Mega Drive to świetna przeróbka automatu. Na NES to zupełnie inna, bardziej przygodowa gra, słabiej oceniana. Strider na PS4 i Xboksa 360 (2014) to nowa gra, a nie przeróbka."
+  },
+  {
+   "k": "Ghouls'n Ghosts",
+   "p": {
+    "md": "naj",
+    "sms": "slaba"
+   },
+   "t": "Na Mega Drive to bardzo dobra przeróbka automatu. Wersja na Master System jest słabsza i zmieniona."
+  },
+  {
+   "k": "Super Ghouls 'N Ghosts",
+   "p": {
+    "snes": "oryg",
+    "gba": "naj"
+   },
+   "t": "Oryginał na SNES miejscami zwalnia. Na GBA nie ma spowolnień i jest dodatkowy tryb z nowymi etapami, ale obraz jest przycięty."
+  },
+  {
+   "k": "Prince of Persia",
+   "p": {
+    "snes": "naj",
+    "gbc": "port",
+    "nes": "port",
+    "gb": "port",
+    "sms": "port",
+    "gg": "port",
+    "md": "port",
+    "mcd": "port",
+    "x360": "nowa"
+   },
+   "t": "Wersja na SNES jest rozbudowana (20 poziomów zamiast 12 i nowa muzyka) i uchodzi za najlepszą na konsolach. Udana jest też wersja na GBC. Na NES, Game Boy, Master System i Game Gear to prostsze przeróbki. Prince of Persia na Xboksa 360 to zupełnie nowa gra 3D."
+  },
+  {
+   "k": "Flashback",
+   "p": {
+    "md": "naj",
+    "snes": "port",
+    "mcd": "port",
+    "3do": "port",
+    "jag": "port",
+    "xbla": "nowa",
+    "switch": "port"
+   },
+   "t": "Na Mega Drive gra działa najpłynniej, na SNES wolniej. Wersje na Mega CD, 3DO i Jaguara dodają filmiki. Flashback na Xboksa 360 (2013) to nowy remake w HD, a na Switchu (2018) jest oryginał z dodatkami, np. cofaniem czasu."
+  },
+  {
+   "k": "Batman Returns",
+   "p": {
+    "snes": "naj",
+    "nes": "inna",
+    "md": "inna",
+    "sms": "inna",
+    "gg": "inna"
+   },
+   "t": "Każda wersja to inna gra. Najlepiej oceniana jest chodzona bijatyka na SNES (Konami). Na NES osobna, też udana bijatyka Konami. Na Mega Drive platformówka Segi, a na Master System i Game Gear jeszcze inna platformówka."
+  },
+  {
+   "k": "Alien 3",
+   "p": {
+    "snes": "naj",
+    "md": "inna",
+    "sms": "inna",
+    "gg": "inna",
+    "nes": "inna",
+    "gb": "inna"
+   },
+   "t": "Wersja na SNES to osobna, rozbudowana gra z misjami i uchodzi za najlepszą. Na Mega Drive, Master System, Game Gear i NES to szybsza strzelanka na czas, w każdej wersji trochę inna. Na Game Boy jeszcze inna gra z widokiem z góry."
+  },
+  {
+   "k": "DuckTales",
+   "p": {
+    "nes": "naj",
+    "gb": "port"
+   },
+   "t": "Oryginał na NES. Na Game Boy to przeróbka z innym układem plansz, też dobra. Remake z nową grafiką to DuckTales Remastered na Xboksa 360."
+  },
+  {
+   "k": "Space Invaders",
+   "p": {
+    "mame": "oryg",
+    "gb": "port",
+    "snes": "port",
+    "gba": "port",
+    "n64": "inna",
+    "ps1": "inna",
+    "gbc": "inna"
+   },
+   "t": "Oryginał to automat z 1978. Wersje na Game Boy, SNES i GBA to kopie klasyka, więc wystarczy jedna z nich. Na GBC, N64 i PS1 to nowa gra z etapami i bossami."
+  },
+  {
+   "k": "Street Fighter II",
+   "p": {
+    "snes": "naj",
+    "gb": "slaba"
+   },
+   "t": "Na SNES to pierwsza, przełomowa wersja domowa. Na Game Boy jest mocno okrojona, z mniejszą liczbą postaci."
+  },
+  {
+   "k": "Need for Speed: Most Wanted",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Są dwie różne gry o tym tytule: Most Wanted z 2005 (EA Black Box: PS2, Xbox, GameCube, Xbox 360) i Most Wanted z 2012 (Criterion). Na GBA to osobna, mocno uproszczona wersja."
+  },
+  {
+   "k": "KAO the Kangaroo",
+   "p": {
+    "dc": "oryg",
+    "gba": "inna",
+    "ps4": "nowa",
+    "switch": "nowa"
+   },
+   "t": "Oryginał to gra 3D z 2000 roku (Dreamcast). Na GBA to osobna gra 2D. Kao the Kangaroo na PS4 i Switchu (2022) to zupełnie nowa gra z tej serii."
+  },
+  {
+   "k": "Mario vs. Donkey Kong",
+   "p": {
+    "gba": "oryg",
+    "switch": "remake"
+   },
+   "t": "Na Switchu (2024) to remake z nową grafiką, dodatkowymi światami i grą we dwoje. Oryginał na GBA nadal jest świetny."
+  },
+  {
+   "k": "Double Dragon Advance",
+   "p": {
+    "gba": "naj"
+   },
+   "t": "To rozbudowany remake pierwszego Double Dragona, uważany za jedną z najlepszych wersji tej gry."
+  },
+  {
+   "k": "Tony Hawk's Pro Skater 2",
+   "p": {
+    "gba": "inna",
+    "gbc": "inna"
+   },
+   "t": "Na GBA to osobna wersja w rzucie izometrycznym (Vicarious Visions): świetna jak na konsolę przenośną, ale to inna gra niż na konsolach stacjonarnych. Na GBC jeszcze prostsza gra 2D."
+  },
+  {
+   "k": "Tony Hawk's Pro Skater 3",
+   "p": {
+    "gba": "inna",
+    "gbc": "inna"
+   },
+   "t": "Na GBA to osobna wersja w rzucie izometrycznym (Vicarious Visions): świetna jak na konsolę przenośną, ale to inna gra niż na konsolach stacjonarnych."
+  },
+  {
+   "k": "Tony Hawk's Pro Skater 4",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna wersja w rzucie izometrycznym (Vicarious Visions): świetna jak na konsolę przenośną, ale to inna gra niż na konsolach stacjonarnych."
+  },
+  {
+   "k": "Tony Hawk's Underground",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna wersja w rzucie izometrycznym (Vicarious Visions), a nie pełna gra 3D z konsol stacjonarnych."
+  },
+  {
+   "k": "Tony Hawk's Underground 2",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna wersja w rzucie izometrycznym (Vicarious Visions), a nie pełna gra 3D z konsol stacjonarnych."
+  },
+  {
+   "k": "Tom Clancy's Splinter Cell",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to platformówka 2D na motywach serii, a na konsolach stacjonarnych skradanka 3D. To dwie różne gry."
+  },
+  {
+   "k": "Tom Clancy's Splinter Cell: Pandora Tomorrow",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to platformówka 2D na motywach serii, a na konsolach stacjonarnych skradanka 3D. To dwie różne gry."
+  },
+  {
+   "k": "Prince of Persia: The Sands of Time",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to platformówka 2D, a na PS2, Xboksie i GameCube pełna gra 3D. To dwie różne gry i obie warto."
+  },
+  {
+   "k": "Max Payne",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to strzelanka w rzucie izometrycznym, z tą samą fabułą i komiksowymi planszami. Pełna gra 3D jest na PS2 i Xboksie."
+  },
+  {
+   "k": "Lara Croft Tomb Raider: Legend",
+   "p": {
+    "gba": "inna",
+    "ds": "inna"
+   },
+   "t": "Na GBA to osobna gra 2D, a na DS uproszczona wersja 3D. Pełna gra jest na PS2, Xboksie 360 i innych konsolach stacjonarnych."
+  },
+  {
+   "k": "The Sims: Bustin' Out",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna gra przygodowa: chodzisz po mieście i wykonujesz zadania. Na konsolach stacjonarnych to klasyczny symulator życia."
+  },
+  {
+   "k": "The Urbz: Sims in the City",
+   "p": {
+    "gba": "inna",
+    "ds": "inna"
+   },
+   "t": "Na GBA i DS to osobna gra przygodowa z zadaniami w mieście. Na konsolach stacjonarnych to symulator życia."
+  },
+  {
+   "k": "The Sims 2",
+   "p": {
+    "gba": "inna",
+    "ds": "inna"
+   },
+   "t": "Na GBA i DS to osobne gry przygodowe z zadaniami. Na konsolach stacjonarnych i PSP to symulator życia."
+  },
+  {
+   "k": "Rayman: Raving Rabbids",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to platformówka 2D w starym stylu Raymana, a na Wii, PS2 i Xboksie 360 zbiór szalonych minigier. To dwie różne gry."
+  },
+  {
+   "k": "Crash Nitro Kart",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna, uproszczona gra wyścigowa w pseudo-3D. Pełna wersja 3D jest na PS2, Xboksie i GameCube."
+  },
+  {
+   "k": "Medal of Honor: Underground",
+   "p": {
+    "gba": "slaba",
+    "ps1": "naj"
+   },
+   "t": "Na GBA to uproszczona strzelanka z widokiem z oczu. Pełniejsza wersja jest na PS1."
+  },
+  {
+   "k": "Baldur's Gate: Dark Alliance",
+   "p": {
+    "gba": "inna",
+    "ps4": "naj",
+    "switch": "naj"
+   },
+   "t": "Na GBA to osobna, uproszczona przeróbka. Pełna gra jest na PS2, Xboksie i GameCube, a najwygodniej zagrać w odświeżone wydanie na PS4 i Switchu (2021)."
+  },
+  {
+   "k": "Jet Grind Radio",
+   "p": {
+    "dc": "naj",
+    "gba": "inna"
+   },
+   "t": "Na GBA to przeróbka w rzucie izometrycznym. Oryginał na Dreamcast to pełna gra 3D."
+  },
+  {
+   "k": "Street Fighter Alpha 3",
+   "p": {
+    "dc": "naj",
+    "ps1": "port",
+    "gba": "port"
+   },
+   "t": "Na GBA to zaskakująco dobra przeróbka, nawet z dodatkowymi postaciami. Najbliżej automatu jest Dreamcast, dobra jest też PS1."
+  },
+  {
+   "k": "Defender of the Crown",
+   "p": {
+    "amiga": "oryg",
+    "gba": "port",
+    "nes": "slaba"
+   },
+   "t": "Oryginał na Amidze słynął z pięknej grafiki. GBA to przeróbka wersji z Amigi, a wersja na NES jest słabsza."
+  },
+  {
+   "k": "LEGO Star Wars: The Video Game",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna, uproszczona gra z widokiem z ukosa. Pełna gra 3D jest na konsolach stacjonarnych."
+  },
+  {
+   "k": "LEGO Star Wars II: The Original Trilogy",
+   "p": {
+    "gba": "inna"
+   },
+   "t": "Na GBA to osobna, uproszczona gra z widokiem z ukosa. Pełna gra 3D jest na konsolach stacjonarnych."
+  },
+  {
+   "k": "Dr. Mario",
+   "p": {
+    "nes": "naj",
+    "gb": "naj"
+   },
+   "t": "Na NES i Game Boy to ta sama gra, wydana jednocześnie. Na NES jest w kolorze, na Game Boy można grać we dwoje przez kabel."
+  },
+  {
+   "k": "Tekken 2",
+   "p": {
+    "mame": "oryg",
+    "ps1": "naj"
+   },
+   "t": "Oryginał to automat. Na PS1 to świetna wersja domowa z dodatkowymi trybami."
+  },
+  {
+   "k": "Mega Man 2",
+   "p": {
+    "nes": "naj",
+    "gb": "inna"
+   },
+   "t": "To dwie różne gry. Mega Man II na Game Boy łączy bossów i plansze z NES-owych części 2 i 3 w nową, krótszą przygodę i jest oceniany słabiej. Mega Man 2 na NES to klasyk, często uznawany za najlepszą część serii."
+  },
+  {
+   "k": "Mega Man 3",
+   "p": {
+    "nes": "naj",
+    "gb": "inna"
+   },
+   "t": "To dwie różne gry. Mega Man III na Game Boy łączy bossów z NES-owych części 3 i 4 w nową przygodę. Mega Man 3 na NES to pełna, bardzo dobra część serii."
+  },
+  {
+   "k": "Mega Man 4",
+   "p": {
+    "nes": "naj",
+    "gb": "inna"
+   },
+   "t": "To dwie różne gry. Mega Man IV na Game Boy łączy bossów z NES-owych części 4 i 5 w nową przygodę i jest jedną z najlepszych części na Game Boy. Mega Man 4 na NES to pełna część serii."
+  },
+  {
+   "k": "Wario Land II",
+   "p": {
+    "gb": "port",
+    "gbc": "naj"
+   },
+   "t": "To ta sama gra. Wersja na Game Boy Color jest w kolorze i działa też na zwykłym Game Boyu, więc lepiej wybrać ją."
+  },
+  {
+   "k": "Donkey Kong",
+   "p": {
+    "gb": "inna",
+    "mame": "oryg",
+    "switch": "kopia"
+   },
+   "t": "Donkey Kong na Game Boy (1994) zaczyna się jak automat, a potem dodaje 97 nowych poziomów logiczno-zręcznościowych. To osobna, świetna gra. Automat to klasyk z 1981 roku, a Arcade Archives na Switchu to jego kopia."
+  },
+  {
+   "k": "Doom II",
+   "p": {
+    "gba": "port",
+    "ps4": "naj",
+    "switch": "naj"
+   },
+   "t": "Na PS4 i Switchu to pełna wersja z PC, a na GBA uproszczona przeróbka z wyciętymi fragmentami."
+  },
+  {
+   "k": "Yoshi",
+   "p": {
+    "nes": "naj",
+    "gb": "naj"
+   },
+   "t": "To ta sama gra logiczna (w Europie Mario & Yoshi). Na NES jest w kolorze, a na Game Boy można grać we dwoje przez kabel."
+  },
+  {
+   "k": "Tetris Attack",
+   "p": {
+    "snes": "naj",
+    "gb": "naj"
+   },
+   "t": "To ta sama gra. Na SNES jest kolorowa i wygodniejsza we dwoje, a na Game Boy ma prawie wszystkie tryby, więc obie wersje są dobre."
+  },
+  {
+   "k": "Breath of Fire",
+   "p": {
+    "snes": "oryg",
+    "gba": "naj"
+   },
+   "t": "To ta sama gra. Na GBA są przydatne dodatki: zapis w dowolnym miejscu i przycisk biegu. Na SNES jest pełny obraz i lepszy dźwięk."
+  },
+  {
+   "k": "Breath of Fire II",
+   "p": {
+    "snes": "oryg",
+    "gba": "naj"
+   },
+   "t": "To ta sama gra. Na GBA dochodzą zapis w dowolnym miejscu i przycisk biegu, ale muzyka brzmi słabiej. Tłumaczenie w obu wersjach jest dość słabe."
+  },
+  {
+   "k": "Lunar Legend",
+   "p": {
+    "mcd": "oryg",
+    "ps1": "naj",
+    "gba": "remake"
+   },
+   "t": "Lunar Legend na GBA to skrócona, uproszczona wersja Lunar: Silver Star Story, bez losowych walk na mapie świata. Najbardziej lubiana wersja to Silver Star Story Complete na PS1, a oryginał to Lunar: The Silver Star na Mega CD."
+  },
+  {
+   "k": "Sword of Mana",
+   "p": {
+    "gb": "oryg",
+    "gba": "remake"
+   },
+   "t": "Sword of Mana na GBA to rozbudowany remake Final Fantasy Adventure z Game Boya (w Europie Mystic Quest), pierwszej części serii Mana. Ma nową grafikę, dłuższą fabułę i dwie postacie do wyboru. Oryginał jest prostszy i krótszy."
+  },
+  {
+   "k": "Riviera: The Promised Land",
+   "p": {
+    "gba": "oryg",
+    "psp": "remake",
+    "switch": "remake"
+   },
+   "t": "Na PSP to rozszerzony remake wersji z GBA, a na Switchu odświeżone wydanie HD z 2024 roku. Gra jest wszędzie ta sama, różni się oprawą i dodatkami."
+  }
+ ]
+}
