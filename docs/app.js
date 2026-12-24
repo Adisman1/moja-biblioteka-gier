@@ -1281,15 +1281,19 @@
       l = filt(q);
     return ui.so && ui.so !== "a" ? [...l].sort(SO[ui.so] || SO.a) : l;
   }
-  function filt(q) {
+  // filtr karty pamięci 3DS (karta.js): „na karcie” liczy też inną wersję tej samej gry (BX.naKarcie z dodatki.js)
+  const kartaF = () => !!(window.KARTA && KARTA.jest() && DV && DV.id === "3ds" && window.BX && BX.naKarcie);
+  function filt(q, bezKarty) {
     const w = q ? q.split(" ") : [],
-      q0 = q.replace(/ /g, "");
+      q0 = q.replace(/ /g, ""),
+      kf = !bezKarty && ui.lk && kartaF() ? ui.lk : "";
     return G.filter((g) => {
       const v = val(g);
       return (
         (ui.ls === "a" || (ui.ls === "u" ? !v : v === ui.ls)) &&
         (!ui.lg || g.g === ui.lg) &&
-        (!q || w.every((x) => g.f.includes(x)) || g.f0.includes(q0))
+        (!q || w.every((x) => g.f.includes(x)) || g.f0.includes(q0)) &&
+        (!kf || (kf === "k") === BX.naKarcie(pid, g.i))
       );
     });
   }
@@ -1298,9 +1302,23 @@
       .map((g) => g.t)
       .join("\n");
   function list() {
-    $("lch").innerHTML = ["y", "m", "n", "u", "a"]
-      .map((v) => `<button data-ls="${v}" aria-pressed="${ui.ls === v}">${LAB[v]} <span id="n-${v}"></span></button>`)
-      .join("");
+    let kc = "";
+    if (kartaF()) {
+      const b = filt(normS(query), true),
+        k = b.filter((g) => BX.naKarcie(pid, g.i)).length;
+      kc =
+        '<span class="lsep" aria-hidden="true"></span>' +
+        [
+          ["k", "Na karcie", k],
+          ["b", "Brak na karcie", b.length - k],
+        ]
+          .map(([v, t, n]) => `<button data-lk="${v}" aria-pressed="${ui.lk === v}">${t} <span>${n}</span></button>`)
+          .join("");
+    }
+    $("lch").innerHTML =
+      ["y", "m", "n", "u", "a"]
+        .map((v) => `<button data-ls="${v}" aria-pressed="${ui.ls === v}">${LAB[v]} <span id="n-${v}"></span></button>`)
+        .join("") + kc;
     const f = (lastF = found());
     $("sum").textContent =
       `${f.length} ${pl(f.length)}, ${f.some((g) => g.m) ? `razem ok. ${size(f.reduce((a, g) => a + (g.m || 0), 0))}` : "bez danych o rozmiarze"}`;
@@ -2127,6 +2145,12 @@
     } else if (x.ls) {
       lsPrzed = null;
       ui.ls = x.ls;
+      keep(UI, ui);
+      limit = 60;
+      list();
+    } else if (x.lk) {
+      // drugie kliknięcie wyłącza filtr karty
+      ui.lk = ui.lk === x.lk ? "" : x.lk;
       keep(UI, ui);
       limit = 60;
       list();

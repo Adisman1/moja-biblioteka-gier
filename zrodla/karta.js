@@ -223,6 +223,7 @@
         dane = null;
         ui("");
         po();
+        if (A.ui.tab === "lista") A.view();
       }
     });
     inp.onchange = async () => {
@@ -242,6 +243,7 @@
         dane = d;
         ui("");
         po();
+        if (A.ui.tab === "lista") A.view();
         if (window.BX && BX.karta) BX.karta();
       } catch (e) {
         ui("Nie udało się wczytać karty: " + (e && e.message ? e.message : e));
@@ -255,6 +257,7 @@
       dane = czytaj();
       ui("");
       po();
+      if (A.ui.tab === "lista") A.view();
     });
     ui("");
   };

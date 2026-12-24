@@ -57,6 +57,8 @@ nav button[aria-selected=true]{background:var(--dv);color:var(--don)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px 14px}
 .chips button,.model button{flex:none;min-height:44px;padding:6px 16px;border-radius:22px;background:var(--pan);font-size:15px;font-weight:600}
 .chips button[aria-pressed=true],.model button[aria-pressed=true]{background:var(--dv);color:var(--don)}
+.chips .lsep{flex:none;width:2px;margin:8px 4px;border-radius:2px;background:var(--pan)}
+.chips button[data-lk]{box-shadow:inset 0 0 0 2px light-dark(#0a5fd0,#5c9bff)}
 
 /* Materiał: równa krata z fazowanych pól (tex/tile.webp), barwiona kolorem elementu */
 .dev button,.ci,.fw,.con.nat,.card .box,.hero{background:radial-gradient(70% 75% at 50% 36%,#ffffff42,#fff0),linear-gradient(color-mix(in srgb,var(--c) 54%,#0000) 0 0),var(--fl) 50% 0/256px,var(--c);background-blend-mode:soft-light,normal,overlay,normal;background-origin:border-box}

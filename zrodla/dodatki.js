@@ -36,6 +36,8 @@
     d.g.forEach((gr, n) => {
       for (const m of gr[1]) IX.set(m[0] + ":" + m[1], n);
     });
+    // filtr „Na karcie / Brak na karcie” liczy inne wersje dopiero z tym spisem, więc lista liczy się od nowa
+    if (A && window.KARTA && KARTA.jest() && A.ui.tab === "lista") A.view();
     odswiez();
   };
   BX.op = (p, d) => {
@@ -173,6 +175,17 @@
   const kartaJest = () => !!(window.KARTA && KARTA.jest());
   const naK = (m) => !!(window.KARTA && KARTA.ma(m[0], m[1]));
   const gra3 = (p) => !!(window.KARTA && KARTA.gra(p));
+  // gra jest na karcie w jakiejkolwiek wersji (ta sama gra na innej konsoli też się liczy, ale nie „inna gra o tym tytule”)
+  const wGrupie = (p, i) => {
+    if (!kartaJest()) return false;
+    if (KARTA.ma(p, i)) return true;
+    const n = W ? IX.get(p + ":" + i) : null;
+    if (n == null) return false;
+    const [, ms, wd] = W.g[n],
+      ja = ms.find((m) => m[0] === p && m[1] === i);
+    return !!ja && dupOk(wd, ja) && ms.some((m) => m !== ja && naK(m) && dupOk(wd, m));
+  };
+  BX.naKarcie = wGrupie;
   const naj = (wd, m) => tagOf(wd, m) === "naj";
   const slaba = (wd, m) => /^(slaba|port)$/.test(tagOf(wd, m) || "");
   // przycisk „Biorę” tylko na liście 3DS (na innym urządzeniu wybór trafiłby na jego listę)
@@ -508,15 +521,7 @@
       }
     const tyt = (p, i) => (by[p] && by[p][i] && by[p][i].t) || i,
       poz = (p, i) => `<button class="bx-kl" data-bxv="${esc(p + ":" + i)}">${esc(tyt(p, i))}</button>`,
-      lista = (p, ids) => ids.sort((a, b) => tyt(p, a).localeCompare(tyt(p, b), "pl")).map((i) => poz(p, i)).join(""),
-      // gra jest na karcie w jakiejkolwiek wersji (ta sama gra na innej konsoli też się liczy)
-      wGrupie = (p, i) => {
-        const n = W ? IX.get(p + ":" + i) : null;
-        if (n == null) return KARTA.ma(p, i);
-        const [, ms, wd] = W.g[n],
-          ja = ms.find((m) => m[0] === p && m[1] === i);
-        return KARTA.ma(p, i) || (ja && dupOk(wd, ja) && ms.some((m) => m !== ja && naK(m) && dupOk(wd, m)));
-      };
+      lista = (p, ids) => ids.sort((a, b) => tyt(p, a).localeCompare(tyt(p, b), "pl")).map((i) => poz(p, i)).join("");
     // 1. słabsza wersja na karcie, a lepsza (działająca na 3DS-ie) nie
     const wym = [],
       dwa = [];
@@ -555,8 +560,16 @@
     }
     const ileG = (n) => `${n} ${ile(n, "gra", "gry", "gier")}`,
       suma = (l) => l.reduce((s, [, ids]) => s + ids.length, 0),
-      sekcja = (l) =>
-        l.map(([p, ids]) => `<details class="bx-kd"><summary>${esc(nazwa(p))}: ${ileG(ids.length)}</summary><div>${lista(p, ids)}</div></details>`).join(""),
+      // lf: przycisk otwierający tę platformę na liście z gotowym filtrem (status + karta)
+      sekcja = (l, lf) =>
+        l
+          .map(
+            ([p, ids]) =>
+              `<details class="bx-kd"><summary>${esc(nazwa(p))}: ${ileG(ids.length)}</summary>${
+                lf && A.DV && A.DV.id === "3ds" ? `<p class="bx-kp"><button class="btn" data-bxkf="${esc(p + ":" + lf)}">Pokaż je na liście ${esc(nazwa(p))}</button></p>` : ""
+              }<div>${lista(p, ids)}</div></details>`,
+          )
+          .join(""),
       na3ds = A.DV && A.DV.id === "3ds",
       d = new Date(D.ts),
       wszystkich = Object.values(D.g).reduce((s, m) => s + Object.keys(m).length, 0);
@@ -578,7 +591,7 @@
         : ""
     }${
       brak.length
-        ? `<h3 class="bx-kh">Biorę, a nie ma na karcie (${suma(brak)})</h3><p class="soft">Gry z listy 3DS oznaczone „Biorę”, których nie masz na karcie w żadnej wersji.</p>${sekcja(brak)}`
+        ? `<h3 class="bx-kh">Biorę, a nie ma na karcie (${suma(brak)})</h3><p class="soft">Gry z listy 3DS oznaczone „Biorę”, których nie masz na karcie w żadnej wersji. Na liście pokaże je filtr „Biorę” + „Brak na karcie”, a „Kopiuj” skopiuje same tytuły.</p>${sekcja(brak, "y:b")}`
         : ""
     }${
       dwa.length
@@ -588,7 +601,7 @@
         : ""
     }${
       odpada.length
-        ? `<h3 class="bx-kh">Na karcie, a na liście „Odpada” (${suma(odpada)})</h3><p class="soft">Tych gier nie chcesz według listy, a zajmują miejsce na karcie.</p>${sekcja(odpada)}`
+        ? `<h3 class="bx-kh">Na karcie, a na liście „Odpada” (${suma(odpada)})</h3><p class="soft">Tych gier nie chcesz według listy, a zajmują miejsce na karcie.</p>${sekcja(odpada, "n:k")}`
         : ""
     }${
       bez.length
@@ -648,7 +661,7 @@
   /* ---------- kliknięcia ---------- */
   document.addEventListener("click", (e) => {
     if (!A) return;
-    const b = e.target.closest("[data-bxv],[data-bxk],[data-bxok],[data-bxd],[data-bxs],[data-bxgo],[data-bxz],[data-bxj],[data-bxy],[data-bxkb],.bx-t");
+    const b = e.target.closest("[data-bxv],[data-bxk],[data-bxok],[data-bxd],[data-bxs],[data-bxgo],[data-bxz],[data-bxj],[data-bxy],[data-bxkb],[data-bxkf],.bx-t");
     if (!b) return;
     const x = b.dataset;
     if (b.classList.contains("bx-t")) {
@@ -664,6 +677,17 @@
         const [p, i] = rozbij(o.dataset.bxop);
         o.outerHTML = opisHTML(p, i);
       }
+    } else if (x.bxkf) {
+      // np. „gba:y:b”: lista GBA, filtr „Biorę” i „Brak na karcie”
+      const [p, ls, lk] = x.bxkf.split(":");
+      if (kdl && kdl.open) kdl.close();
+      (async () => {
+        if (p !== A.pid || A.ui.tab !== "lista") await A.openP(p, "lista");
+        A.ui.ls = ls;
+        A.ui.lk = lk;
+        A.view();
+        scrollTo(0, 0);
+      })();
     } else if (x.bxy) {
       const [p, i] = rozbij(x.bxy);
       zmien([[p, i, "y"]], `Biorę: wersja na ${nazwa(p)}`);
