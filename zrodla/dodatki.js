@@ -601,13 +601,17 @@
         : ""
     }${
       odpada.length
-        ? `<h3 class="bx-kh">Na karcie, a na liście „Odpada” (${suma(odpada)})</h3><p class="soft">Tych gier nie chcesz według listy, a zajmują miejsce na karcie.</p>${sekcja(odpada, "n:k")}`
+        ? `<h3 class="bx-kh">Na karcie, a na liście „Odpada” (${suma(odpada)})</h3><p class="soft">Według listy ich nie chcesz, a są na karcie. Jeśli jednak je chcesz, zmień je na „Biorę”: wszystkie naraz albo pojedynczo (kliknij tytuł).</p>${sekcja(odpada, "n:k")}${
+            na3ds
+              ? `<div class="bx-ak"><button class="btn" data-bxkb="odp">Zmień je wszystkie na „Biorę”</button></div>`
+              : `<p class="soft">Przełącz bibliotekę na 3DS, żeby zmienić je na „Biorę”.</p>`
+          }`
         : ""
     }${
       bez.length
         ? `<h3 class="bx-kh">Na karcie, a bez wyboru na liście (${suma(bez)})</h3>${sekcja(bez)}${
             na3ds
-              ? `<div class="bx-ak"><button class="btn" data-bxkb>Oznacz je wszystkie jako „Biorę”</button></div>`
+              ? `<div class="bx-ak"><button class="btn" data-bxkb="bez">Oznacz je wszystkie jako „Biorę”</button></div>`
               : `<p class="soft">Przełącz bibliotekę na 3DS, żeby oznaczyć je jako „Biorę”.</p>`
           }`
         : ""
@@ -619,6 +623,7 @@
         : ""
     }${D.pr.length ? `<p class="soft">Programy zainstalowane na 3DS-ie: ${esc(D.pr.join(", "))}.</p>` : ""}</div>`;
     kdl.dataset.bez = JSON.stringify(bez);
+    kdl.dataset.odp = JSON.stringify(odpada);
     for (const s of kdl.querySelectorAll("details > summary")) if (otwarte.has(s.textContent.split(":")[0])) s.parentNode.open = true;
     kdl.scrollTop = przew;
   }
@@ -693,9 +698,11 @@
       zmien([[p, i, "y"]], `Biorę: wersja na ${nazwa(p)}`);
       poZmianie();
     } else if ("bxkb" in x && kdl) {
-      // gry z karty bez wyboru → „Biorę” (jedna pozycja w historii, więc „Cofnij” odkręca całość)
-      const l = JSON.parse(kdl.dataset.bez || "[]").flatMap(([p, ids]) => ids.map((i) => [p, i, "y"]));
-      if (l.length) zmien(l, `Oznaczono ${l.length} ${ile(l.length, "grę", "gry", "gier")} z karty jako „Biorę”`);
+      // gry z karty bez wyboru albo z „Odpada” → „Biorę” (jedna pozycja w historii, więc „Cofnij” odkręca całość)
+      const odp = x.bxkb === "odp",
+        l = JSON.parse((odp ? kdl.dataset.odp : kdl.dataset.bez) || "[]").flatMap(([p, ids]) => ids.map((i) => [p, i, "y"]));
+      if (l.length)
+        zmien(l, `${odp ? "Zmieniono z „Odpada” na „Biorę”" : "Oznaczono jako „Biorę”"}: ${l.length} ${ile(l.length, "grę", "gry", "gier")} z karty`);
       poZmianie();
     } else if (x.bxv) {
       const [p, i] = rozbij(x.bxv);
