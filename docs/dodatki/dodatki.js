@@ -267,7 +267,8 @@
 
   /* ---------- podgląd innej wersji (bez zmiany platformy) ---------- */
   let dlg = null,
-    podg = null;
+    podg = null,
+    podgNr = 0;
   async function pokaz(p, i) {
     if (!dlg) {
       dlg = document.createElement("dialog");
@@ -295,12 +296,16 @@
         true,
       );
     }
-    podg = [p, i];
+    // przyciski Biorę/Może/Odpada działają dopiero na grę, która jest już pokazana; gdy w międzyczasie kliknięto
+    // inną wersję, starsze wczytywanie nic nie pokazuje (wcześniej okno mogło pokazać A, a zapisać wybór dla B)
+    const nr = ++podgNr;
+    podg = null;
     let g = null;
     try {
       g = (await A.loadP(p)).by[i];
     } catch (e) {}
-    if (!g) return;
+    if (!g || nr !== podgNr) return;
+    podg = [p, i];
     opisy(p);
     const q = encodeURIComponent(g.t + " " + ((A.CT[p] && A.CT[p].q) || nazwa(p))).replace(/'/g, "%27");
     const who = [A.gn(g), g.y, g.d || g.p, g.m ? "ok. " + A.size(g.m) : ""].filter(Boolean).join(" · ");
