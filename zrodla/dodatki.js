@@ -169,6 +169,43 @@
   // „inna” i „nowa” to inne gry pod tym samym tytułem: obie warto mieć, więc nie liczą się jako duplikat
   const dupOk = (wd, m) => !/^(inna|nowa)$/.test(tagOf(wd, m) || "");
 
+  /* ---------- karta pamięci 3DS (karta.js) ---------- */
+  const kartaJest = () => !!(window.KARTA && KARTA.jest());
+  const naK = (m) => !!(window.KARTA && KARTA.ma(m[0], m[1]));
+  const gra3 = (p) => !!(window.KARTA && KARTA.gra(p));
+  const naj = (wd, m) => tagOf(wd, m) === "naj";
+  const slaba = (wd, m) => /^(slaba|port)$/.test(tagOf(wd, m) || "");
+  // przycisk „Biorę” tylko na liście 3DS (na innym urządzeniu wybór trafiłby na jego listę)
+  const bioreBtn = (ms) =>
+    A.DV && A.DV.id === "3ds"
+      ? ms
+          .filter((m) => naUrz(m[0]) && !naLiscie(m))
+          .map((m) => `<button class="btn" data-bxy="${esc(m[0] + ":" + m[1])}">Biorę wersję na ${esc(nazwa(m[0]))}</button>`)
+          .join("")
+      : "";
+  // co z tej gry jest już na karcie i czy warto pobrać lepszą wersję (ocena z porównania wersji, tylko systemy działające na 3DS-ie)
+  function kartaRada(ms, wd, ja) {
+    if (!kartaJest() || !ja || !dupOk(wd, ja)) return "";
+    const mam = ms.filter((m) => m !== ja && naK(m) && dupOk(wd, m)),
+      ramka = (t, przyciski = "") => `<div class="bx-k">${esc(t)}${przyciski ? `<div>${przyciski}</div>` : ""}</div>`;
+    if (naK(ja)) {
+      const lepsze = poJednej(ms.filter((m) => m !== ja && naj(wd, m) && !naK(m) && gra3(m[0]) && m[0] !== ja[0]));
+      if (slaba(wd, ja) && lepsze.length && !mam.some((m) => naj(wd, m)))
+        return ramka(`Ta wersja jest na Twojej karcie, ale lepiej oceniana jest wersja na ${nazwy(lepsze)}. Warto ją pobrać.`, bioreBtn(lepsze));
+      if (!mam.length) return "";
+      const lepszaMam = mam.filter((m) => naj(wd, m));
+      return ramka(
+        `Na karcie masz też wersję na ${nazwy(mam)}${naj(wd, ja) ? ", ale ta jest lepsza" : lepszaMam.length ? `, i to ona jest lepsza` : ""}.`,
+      );
+    }
+    if (!mam.length) return "";
+    const lepszaMam = mam.filter((m) => naj(wd, m));
+    if (naj(wd, ja) && !lepszaMam.length && gra3(ja[0]))
+      return ramka(`Na karcie masz wersję na ${nazwy(mam)}, ale ta jest lepiej oceniana. Warto ją pobrać.`);
+    if (lepszaMam.length || slaba(wd, ja)) return ramka(`Masz już na karcie lepszą wersję: na ${nazwy(lepszaMam.length ? lepszaMam : mam)}.`);
+    return ramka(`Masz już tę grę na karcie, w wersji na ${nazwy(mam)}.`);
+  }
+
   function opisWersji(ms, wd, ja) {
     if (wd) return wd.t;
     const z = [],
@@ -212,6 +249,7 @@
       if (!wd && !self && ja && tenSam(m, ja) === false) zn.push('<i class="bx-z s">Inny twórca</i>');
     }
     if (s) zn.push(`<i class="bx-s ${ST_[s][1]}">${ST_[s][0]}</i>`);
+    if (naK(m)) zn.push('<i class="bx-s k">Na karcie</i>');
     const o = [m[2] || "", m[3]].filter(Boolean).join(" · ");
     const inner = `<img src="${esc(A.icon(m[0]))}" alt="" loading="lazy"><span class="bx-vt"><b>${esc(nazwa(m[0]))}${
       self ? '<em> · ta wersja</em>' : ""
@@ -260,7 +298,7 @@
     const t = opisWersji(ms, wd, ja);
     const lst = ja ? [ja, ...ms.filter((m) => m !== ja)] : ms;
     return box(
-      `<h3>${ms.length === 2 ? "Inna wersja tej gry" : "Inne wersje tej gry"}</h3>${gora}${
+      `<h3>${ms.length === 2 ? "Inna wersja tej gry" : "Inne wersje tej gry"}</h3>${gora}${kartaRada(ms, wd, ja)}${
         t ? `<p class="bx-wt${wd ? " wd" : ""}">${wd ? '<b>Porównanie: </b>' : ""}${esc(t)}</p>` : ""
       }<div class="bx-vl">${lst.map((m) => chip(m, ja, ms, wd, tryb)).join("")}</div>`,
     );
@@ -397,13 +435,23 @@
     }
   }
   function znaczki() {
-    if (!W || !A || !A.pid) return;
+    if (!A || !A.pid || (!W && !kartaJest())) return;
     for (const e of document.querySelectorAll("#rows [data-g]")) {
       const id = e.dataset.g;
       if (!id || id[0] === "@") continue;
-      const n = IX.get(A.pid + ":" + id),
+      const n = W ? IX.get(A.pid + ":" + id) : null,
         tt = e.querySelector(".tt");
-      let h = "";
+      let h = "",
+        k = "";
+      if (kartaJest()) {
+        if (KARTA.ma(A.pid, id)) k = '<i class="bx-2 k">na karcie</i>';
+        else if (n != null) {
+          const [, ms, wd] = W.g[n],
+            ja = ms.find((m) => m[0] === A.pid && m[1] === id),
+            mam = ms.filter((m) => m !== ja && naK(m) && dupOk(wd, m));
+          if (mam.length && ja && dupOk(wd, ja)) k = `<i class="bx-2 k">na karcie: ${esc(nazwy(mam, ", "))}</i>`;
+        }
+      }
       if (n != null) {
         const [, ms, wd] = W.g[n],
           ja = ms.find((m) => m[0] === A.pid && m[1] === id),
@@ -416,12 +464,152 @@
           h = `<i class="bx-2 r">${naj.length ? "lepsza na " + esc(nazwy(naj, ", ")) : "słabsza wersja"}</i>`;
         } else if (tg === "inna") h = '<i class="bx-2 v">inna gra o tym tytule</i>';
       }
-      const old = tt && tt.querySelector(".bx-2");
       if (!tt) continue;
-      if (old) old.outerHTML = h || "";
-      else if (h) tt.insertAdjacentHTML("beforeend", h);
+      const nowe = k + h,
+        stare = [...tt.querySelectorAll(".bx-2")];
+      if (stare.map((x) => x.outerHTML).join("") === nowe) continue;
+      for (const x of stare) x.remove();
+      if (nowe) tt.insertAdjacentHTML("beforeend", nowe);
     }
   }
+
+  /* ---------- karta 3DS: podsumowanie ---------- */
+  let kdl = null;
+  // wybór z listy 3DS (klucz bez przedrostka urządzenia), niezależnie od urządzenia wybranego teraz w bibliotece
+  function stan3(p, i) {
+    const s = (A.ST[p] || {})[i];
+    if (s != null) return s.split("|")[0];
+    const d = A.CT[p] && A.CT[p].d;
+    return d && d.includes(i) ? "y" : "";
+  }
+  async function listaKarta() {
+    const D = window.KARTA && KARTA.dane();
+    if (!D || !A) return;
+    if (!kdl) {
+      kdl = document.createElement("dialog");
+      kdl.id = "bxk";
+      kdl.className = "bx-dlg";
+      kdl.setAttribute("aria-label", "Co jest na karcie 3DS");
+      document.body.append(kdl);
+    }
+    const glowa = `<div class="dh"><button class="rnd" data-x aria-label="Zamknij">${svg("no")}</button></div>`;
+    if (!kdl.open) {
+      kdl.innerHTML = `${glowa}<div class="db"><h2>Karta pamięci 3DS</h2><p class="soft">Wczytuję…</p></div>`;
+      kdl.showModal();
+    }
+    const d3 = (A.DEV || []).find((d) => d.id === "3ds"),
+      plat = d3 ? d3.l.map((x) => x[0]).filter(gra3) : [],
+      by = {};
+    for (const p of new Set([...Object.keys(D.g), ...plat]))
+      try {
+        by[p] = (await A.loadP(p)).by;
+      } catch (e) {
+        by[p] = {};
+      }
+    const tyt = (p, i) => (by[p] && by[p][i] && by[p][i].t) || i,
+      poz = (p, i) => `<button class="bx-kl" data-bxv="${esc(p + ":" + i)}">${esc(tyt(p, i))}</button>`,
+      lista = (p, ids) => ids.sort((a, b) => tyt(p, a).localeCompare(tyt(p, b), "pl")).map((i) => poz(p, i)).join(""),
+      // gra jest na karcie w jakiejkolwiek wersji (ta sama gra na innej konsoli też się liczy)
+      wGrupie = (p, i) => {
+        const n = W ? IX.get(p + ":" + i) : null;
+        if (n == null) return KARTA.ma(p, i);
+        const [, ms, wd] = W.g[n],
+          ja = ms.find((m) => m[0] === p && m[1] === i);
+        return KARTA.ma(p, i) || (ja && dupOk(wd, ja) && ms.some((m) => m !== ja && naK(m) && dupOk(wd, m)));
+      };
+    // 1. słabsza wersja na karcie, a lepsza (działająca na 3DS-ie) nie
+    const wym = [],
+      dwa = [];
+    if (W)
+      W.g.forEach((gr, n) => {
+        const [, ms, wd] = gr,
+          mam = ms.filter((m) => naK(m) && dupOk(wd, m));
+        if (!mam.length) return;
+        if (new Set(mam.map((m) => m[0] + ":" + m[1])).size > 1) dwa.push(n);
+        const lepsze = poJednej(ms.filter((m) => naj(wd, m) && !naK(m) && gra3(m[0])));
+        if (lepsze.length && !mam.some((m) => naj(wd, m)) && mam.some((m) => slaba(wd, m))) wym.push([n, mam, lepsze]);
+      });
+    const art = (n, ms0, przyciski = "") => {
+      const [t, ms, wd] = W.g[n],
+        tx = opisWersji(ms, wd, null);
+      return `<article class="bx-it"><h3>${esc(t)}</h3>${tx ? `<p class="bx-wt${wd ? " wd" : ""}">${wd ? "<b>Porównanie: </b>" : ""}${esc(tx)}</p>` : ""}<div class="bx-vl">${ms0
+        .map((m) => chip(m, null, ms, wd, "k"))
+        .join("")}</div>${przyciski ? `<div class="bx-ak">${przyciski}</div>` : ""}</article>`;
+    };
+    // 2. „Biorę” na liście 3DS, a na karcie nie ma żadnej wersji; 3. na karcie, a na liście „Odpada”; 4. na karcie bez wyboru
+    const brak = [],
+      odpada = [],
+      bez = [];
+    for (const p of plat) {
+      const m = A.ST[p] || {},
+        ids = new Set([...Object.keys(m), ...((A.CT[p] && A.CT[p].d) || [])]),
+        b = [...ids].filter((i) => by[p][i] && stan3(p, i) === "y" && !wGrupie(p, i));
+      if (b.length) brak.push([p, b]);
+    }
+    for (const p of Object.keys(D.g)) {
+      const ids = Object.keys(D.g[p]),
+        o = ids.filter((i) => stan3(p, i) === "n"),
+        z = ids.filter((i) => !stan3(p, i));
+      if (o.length) odpada.push([p, o]);
+      if (z.length) bez.push([p, z]);
+    }
+    const ileG = (n) => `${n} ${ile(n, "gra", "gry", "gier")}`,
+      suma = (l) => l.reduce((s, [, ids]) => s + ids.length, 0),
+      sekcja = (l) =>
+        l.map(([p, ids]) => `<details class="bx-kd"><summary>${esc(nazwa(p))}: ${ileG(ids.length)}</summary><div>${lista(p, ids)}</div></details>`).join(""),
+      na3ds = A.DV && A.DV.id === "3ds",
+      d = new Date(D.ts),
+      wszystkich = Object.values(D.g).reduce((s, m) => s + Object.keys(m).length, 0);
+    // po zmianie wyboru okno rysuje się od nowa: zostawiam rozwinięte sekcje i miejsce przewinięcia
+    const otwarte = new Set([...kdl.querySelectorAll("details[open] > summary")].map((s) => s.textContent.split(":")[0])),
+      przew = kdl.scrollTop;
+    kdl.innerHTML = `${glowa}<div class="db"><h2>Karta pamięci 3DS</h2><p class="soft">Wczytana ${d.toLocaleDateString("pl-PL")} o ${d.toLocaleTimeString("pl-PL", {
+      hour: "2-digit",
+      minute: "2-digit",
+    })}: ${ileG(wszystkich)} (${Object.entries(D.g)
+      .map(([p, m]) => `${esc(nazwa(p))} ${Object.keys(m).length}`)
+      .join(", ")}). Kliknij tytuł, żeby zobaczyć grę.</p>${
+      wym.length
+        ? `<h3 class="bx-kh">Na karcie jest słabsza wersja (${wym.length})</h3><p class="soft">Według porównania wersji lepsza jest wersja na inną konsolę, która działa płynnie na ${
+            A.ui && A.ui.md === "w" ? "New 3DS" : A.ui && A.ui.md === "o" ? "Old 3DS" : "każdym 3DS-ie"
+          } (model zmienisz w zakładce Konsole).</p>${wym
+            .map(([n, mam, lepsze]) => art(n, [...mam, ...lepsze], bioreBtn(lepsze)))
+            .join("")}`
+        : ""
+    }${
+      brak.length
+        ? `<h3 class="bx-kh">Biorę, a nie ma na karcie (${suma(brak)})</h3><p class="soft">Gry z listy 3DS oznaczone „Biorę”, których nie masz na karcie w żadnej wersji.</p>${sekcja(brak)}`
+        : ""
+    }${
+      dwa.length
+        ? `<h3 class="bx-kh">Ta sama gra kilka razy na karcie (${dwa.length})</h3><p class="soft">Możesz zostawić lepszą wersję i zwolnić miejsce.</p>${dwa
+            .map((n) => art(n, W.g[n][1].filter((m) => naK(m) && dupOk(W.g[n][2], m))))
+            .join("")}`
+        : ""
+    }${
+      odpada.length
+        ? `<h3 class="bx-kh">Na karcie, a na liście „Odpada” (${suma(odpada)})</h3><p class="soft">Tych gier nie chcesz według listy, a zajmują miejsce na karcie.</p>${sekcja(odpada)}`
+        : ""
+    }${
+      bez.length
+        ? `<h3 class="bx-kh">Na karcie, a bez wyboru na liście (${suma(bez)})</h3>${sekcja(bez)}${
+            na3ds
+              ? `<div class="bx-ak"><button class="btn" data-bxkb>Oznacz je wszystkie jako „Biorę”</button></div>`
+              : `<p class="soft">Przełącz bibliotekę na 3DS, żeby oznaczyć je jako „Biorę”.</p>`
+          }`
+        : ""
+    }${
+      D.nz.length
+        ? `<details class="bx-kd"><summary>Nierozpoznane pliki: ${D.nz.length}</summary><p class="soft">Głównie fanowskie tłumaczenia i gry, których nie ma w bibliotece.</p><ul class="bx-kn">${D.nz
+            .map((x) => `<li>${esc(x)}</li>`)
+            .join("")}</ul></details>`
+        : ""
+    }${D.pr.length ? `<p class="soft">Programy zainstalowane na 3DS-ie: ${esc(D.pr.join(", "))}.</p>` : ""}</div>`;
+    kdl.dataset.bez = JSON.stringify(bez);
+    for (const s of kdl.querySelectorAll("details > summary")) if (otwarte.has(s.textContent.split(":")[0])) s.parentNode.open = true;
+    kdl.scrollTop = przew;
+  }
+  BX.karta = listaKarta;
 
   /* ---------- odświeżanie ---------- */
   let tm = 0;
@@ -445,6 +633,7 @@
       for (const b of dlg.querySelectorAll("[data-bxs]")) b.setAttribute("aria-pressed", s === b.dataset.bxs);
     }
     if (lst && lst.open) listaDup(!!lst.dataset.all);
+    if (kdl && kdl.open) listaKarta();
     znaczki();
     pasek();
   }
@@ -458,7 +647,7 @@
   /* ---------- kliknięcia ---------- */
   document.addEventListener("click", (e) => {
     if (!A) return;
-    const b = e.target.closest("[data-bxv],[data-bxk],[data-bxok],[data-bxd],[data-bxs],[data-bxgo],[data-bxz],[data-bxj],.bx-t");
+    const b = e.target.closest("[data-bxv],[data-bxk],[data-bxok],[data-bxd],[data-bxs],[data-bxgo],[data-bxz],[data-bxj],[data-bxy],[data-bxkb],.bx-t");
     if (!b) return;
     const x = b.dataset;
     if (b.classList.contains("bx-t")) {
@@ -474,6 +663,15 @@
         const [p, i] = rozbij(o.dataset.bxop);
         o.outerHTML = opisHTML(p, i);
       }
+    } else if (x.bxy) {
+      const [p, i] = rozbij(x.bxy);
+      zmien([[p, i, "y"]], `Biorę: wersja na ${nazwa(p)}`);
+      poZmianie();
+    } else if ("bxkb" in x && kdl) {
+      // gry z karty bez wyboru → „Biorę” (jedna pozycja w historii, więc „Cofnij” odkręca całość)
+      const l = JSON.parse(kdl.dataset.bez || "[]").flatMap(([p, ids]) => ids.map((i) => [p, i, "y"]));
+      if (l.length) zmien(l, `Oznaczono ${l.length} ${ile(l.length, "grę", "gry", "gier")} z karty jako „Biorę”`);
+      poZmianie();
     } else if (x.bxv) {
       const [p, i] = rozbij(x.bxv);
       pokaz(p, i);
@@ -526,6 +724,7 @@
       r = document.getElementById("rows");
     if (k) k.insertAdjacentHTML("beforebegin", pas("bx-pas1"));
     if (r) r.insertAdjacentHTML("beforebegin", pas("bx-pas2"));
+    if (window.KARTA) KARTA.init(A, odswiez);
     odswiez();
   };
 
@@ -581,6 +780,17 @@ button.bx-v:hover{background:color-mix(in srgb,var(--ink) 13%,var(--pan2))}
 .bx-dlg .act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bx-dlg .act button[aria-pressed=true]{box-shadow:inset 0 0 0 3px currentColor}
 .bx-dlg .bx-w{margin-top:20px}
+.bx-s.k,.bx-2.k{background:light-dark(#dbe8ff,#16305c);color:light-dark(#0a4fb0,#9cc2ff)}
+.bx-k{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:light-dark(#dbe8ff,#16305c);color:light-dark(#0b2c63,#dce8ff);font-size:14.5px;line-height:1.4;border-left:4px solid #0a5fd0}
+.bx-k>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bx-k .btn{min-height:34px;padding:4px 12px;border-radius:10px;font-size:14px}
+.bx-kh{font-size:17px;font-weight:800;margin:22px 0 4px}
+.bx-kd{margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--pan2)}
+.bx-kd summary{cursor:pointer;font-weight:700}
+.bx-kd>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bx-kl{font:inherit;font-size:14px;padding:4px 10px;border:0;border-radius:10px;background:var(--sheet);color:var(--ink);cursor:pointer;text-align:left}
+.bx-kl:hover{background:color-mix(in srgb,var(--ink) 13%,var(--sheet))}
+.bx-kn{margin:6px 0 0;padding-left:18px;font-size:13px;columns:2 260px}
 .bx-it{padding:14px 0;border-top:1px solid var(--line,#8884)}
 .bx-it:first-of-type{border-top:0}
 .bx-it h3{font-size:18px;font-weight:800;margin:0 0 8px}

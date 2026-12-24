@@ -52,6 +52,7 @@ def main():
             vdd[rel] = kopiuj(s, os.path.join(DOCS, 'dodatki', rel))
     gds = gds.replace('window.GD={st:{},', 'window.GD={st:{},vd:%s,' % json.dumps(dict(sorted(vdd.items())), separators=(',', ':')), 1)
     vd = kopiuj(os.path.join(P, 'zrodla', 'dodatki.js'), os.path.join(DOCS, 'dodatki', 'dodatki.js'))
+    vk = kopiuj(os.path.join(P, 'zrodla', 'karta.js'), os.path.join(DOCS, 'dodatki', 'karta.js'))
     va = kopiuj(os.path.join(P, 'zrodla', 'app.js'), os.path.join(DOCS, 'app.js'))
     kopiuj(os.path.join(P, 'zrodla', 'moja-lista-w-sklepach.user.js'), os.path.join(DOCS, 'moja-lista-w-sklepach.user.js'))
 
@@ -60,7 +61,8 @@ def main():
         if s.count(znak) != 1:
             sys.exit(f'BŁĄD: w szablonie {znak} występuje {s.count(znak)} razy zamiast 1')
     s = s.replace('<!--GD-->', gds)
-    s = s.replace('<!--SKRYPTY-->', f'<script src="dodatki/dodatki.js?v={vd}"></script>\n<script src="app.js?v={va}"></script>')
+    s = s.replace('<!--SKRYPTY-->', f'<script src="dodatki/dodatki.js?v={vd}"></script>\n<script src="dodatki/karta.js?v={vk}"></script>\n'
+                                    f'<script src="app.js?v={va}"></script>')
     open(os.path.join(DOCS, 'index.html.tmp'), 'w', encoding='utf-8').write(s)
     os.replace(os.path.join(DOCS, 'index.html.tmp'), os.path.join(DOCS, 'index.html'))
     open(os.path.join(DOCS, '.nojekyll'), 'w').close()

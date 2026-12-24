@@ -2322,6 +2322,7 @@
     BX.init({
       get ST() { return ST; },
       get DV() { return DV; },
+      get DEV() { return DEV; },
       get CT() { return CT; },
       get pid() { return pid; },
       get ui() { return ui; },
