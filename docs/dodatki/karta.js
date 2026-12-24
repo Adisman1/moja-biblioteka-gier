@@ -220,6 +220,9 @@
       else if (k === "x") {
         if (!confirm("Zapomnieć zawartość karty? Twoje wybory zostają, znikną tylko znaczki „na karcie”.")) return;
         localStorage.removeItem(LSK);
+        // wtyczka do sklepów też ma zapomnieć gry z karty (app.js wysyła pustą kartę z tą datą)
+        localStorage.setItem("karta-3ds-zap", String(Date.now()));
+        if (A.wt) A.wt();
         dane = null;
         ui("");
         po();
@@ -240,6 +243,9 @@
           return;
         }
         localStorage.setItem(LSK, JSON.stringify(d));
+        localStorage.removeItem("karta-3ds-zap");
+        // lista dla wtyczki do sklepów dostaje gry z karty
+        if (A.wt) A.wt();
         dane = d;
         ui("");
         po();

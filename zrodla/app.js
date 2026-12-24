@@ -1845,36 +1845,66 @@
           }
         }
       }
-    const gry = [];
+    const gry = [],
+      ALL = new Map();
+    /* tytuł gry dla wtyczki: inne tytuły + inne znane gry, których tytuł zawiera ten tytuł
+       (np. Spider-Man i Spider-Man: Miles Morales), żeby sklepowa „Miles Morales” nie wyszła jako „Spider-Man” */
+    const opisz = (p, o, g) => {
+      if (!ALL.has(p)) ALL.set(p, o.G.map((h) => " " + WT.tok(WT.bezNaw(h.t)).join(" ") + " "));
+      const all = ALL.get(p),
+        me = " " + WT.tok(WT.bezNaw(g.t)).join(" ") + " ",
+        x = [];
+      if (me.length > 2)
+        for (let k = 0; k < all.length && x.length < 60; k++)
+          if (
+            all[k] !== me &&
+            all[k].includes(me) &&
+            all[k]
+              .replace(me, " ")
+              .split(" ")
+              .some((w) => w && !WT.ED.has(w) && !WT.SZ.has(w))
+          )
+            x.push(o.G[k].t);
+      return [[...new Set([...(g.a || []), ...(g.q || [])])].slice(0, 6), x];
+    };
     for (const [p, m] of by) {
       const o = await loadP(p);
       if (n !== wtN) return wtO;
-      const all = o.G.map((g) => " " + WT.tok(WT.bezNaw(g.t)).join(" ") + " "),
-        bylo = new Set();
       for (const [i, s] of m) {
         const g = o.by[i];
         if (!g) continue;
-        const me = " " + WT.tok(WT.bezNaw(g.t)).join(" ") + " ",
-          x = [];
-        /* inne znane gry, których tytuł zawiera ten tytuł, np. Spider-Man i Spider-Man: Miles Morales */
-        if (me.length > 2)
-          for (let k = 0; k < all.length && x.length < 60; k++)
-            if (
-              all[k] !== me &&
-              all[k].includes(me) &&
-              all[k]
-                .replace(me, " ")
-                .split(" ")
-                .some((w) => w && !WT.ED.has(w) && !WT.SZ.has(w))
-            )
-              x.push(o.G[k].t);
-        gry.push([g.t, p, s, [...new Set([...(g.a || []), ...(g.q || [])])].slice(0, 6), x]);
+        gry.push([g.t, p, s, ...opisz(p, o, g)]);
       }
     }
-    wtO = JSON.stringify({ v: 1, ts: Date.now(), gry });
+    /* gry z karty pamięci 3DS (karta.js), tylko z tej przeglądarki; po „Zapomnij kartę” pusta lista z datą zapomnienia,
+       żeby wtyczka też zapomniała. Wtyczka trzyma kartę osobno, więc lista z komputera bez karty jej nie kasuje. */
+    let karta = null;
+    const KD = window.KARTA && KARTA.dane();
+    if (KD) {
+      const kg = [];
+      for (const p of Object.keys(KD.g)) {
+        let o;
+        try {
+          o = await loadP(p);
+        } catch (e) {
+          continue;
+        }
+        if (n !== wtN) return wtO;
+        for (const i of Object.keys(KD.g[p])) {
+          const g = o.by[i];
+          if (g) kg.push([g.t, p, ...opisz(p, o, g)]);
+        }
+      }
+      karta = { ts: KD.ts, g: kg };
+    } else {
+      const z = +localStorage.getItem("karta-3ds-zap") || 0;
+      if (z) karta = { ts: z, g: [] };
+    }
+    wtO = JSON.stringify(karta ? { v: 1, ts: Date.now(), gry, karta } : { v: 1, ts: Date.now(), gry });
     try {
       const old = JSON.parse(localStorage.getItem("wtyczka-v1") || "null");
-      if (!old || JSON.stringify(old.gry) !== JSON.stringify(gry)) localStorage.setItem("wtyczka-v1", wtO);
+      if (!old || JSON.stringify(old.gry) !== JSON.stringify(gry) || JSON.stringify(old.karta || null) !== JSON.stringify(karta))
+        localStorage.setItem("wtyczka-v1", wtO);
     } catch (e) {}
     wtUi();
     return wtO;
@@ -1882,10 +1912,14 @@
   function wtUi() {
     const e = $("wts");
     if (!e) return;
-    const n = wtO ? JSON.parse(wtO).gry.filter((g) => g[2] === "y").length : 0,
+    const d = wtO ? JSON.parse(wtO) : null,
+      n = d ? d.gry.filter((g) => g[2] === "y").length : 0,
+      k = d && d.karta ? d.karta.g.length : 0,
       ok = document.documentElement.dataset.wtyczka;
     e.textContent = ok
-      ? `Połączona. W sklepach zobaczysz ${n} ${pl(n)} z listy, a zmiany stąd przechodzą same.`
+      ? `Połączona. W sklepach zobaczysz ${n} ${pl(n)} z listy${
+          k ? ` i ${k} ${pl(k)} z karty 3DS (w fioletowej ramce, wyłączysz to w ustawieniach wtyczki)` : ""
+        }, a zmiany stąd przechodzą same.`
       : "Zaznacza w sklepach internetowych gry z Twojej listy. Po zainstalowaniu wtyczki lista przechodzi sama, gdy otworzysz tę stronę (a przy połączonym Dysku Google także na innych komputerach). Ręcznie: skopiuj listę, w sklepie kliknij zębatkę na pasku „Moja lista” i wybierz „Wklej listę ręcznie”.";
   }
   new MutationObserver(wtUi).observe(document.documentElement, { attributes: true, attributeFilter: ["data-wtyczka"] });
@@ -2347,6 +2381,7 @@
       get ST() { return ST; },
       get DV() { return DV; },
       get DEV() { return DEV; },
+      wt: () => wtLater(),
       get CT() { return CT; },
       get pid() { return pid; },
       get ui() { return ui; },

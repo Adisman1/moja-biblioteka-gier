@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.5.1
+// @version      1.6.0
 // @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
@@ -69,6 +69,18 @@ const odmW=n=>n===1?'wynik':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'wyniki':'wynik
 /* kliknięcia udawane przez skrypt strony nie działają na przyciski wtyczki */
 const tylkoLudzie=k=>k.addEventListener('click',e=>{if(e.isTrusted===false){e.preventDefault();e.stopImmediatePropagation()}},true);
 
+/* ---------- Gry z karty pamięci 3DS ----------
+   Biblioteka dokłada do listy pole „karta” ({ts, g:[[tytuł, platforma, inne tytuły, dłuższe tytuły]]}), tylko w przeglądarce,
+   w której wczytano kartę. Trzymam je osobno: lista z innego komputera (bez karty) nie kasuje gier z karty, a starsza karta
+   nie zastępuje nowszej. Pusta „g” = karta zapomniana w bibliotece. Zwraca true, gdy coś się zmieniło. */
+function bierzKarte(d){
+  if(!d||!d.karta||!Array.isArray(d.karta.g))return false;
+  let s=null;try{s=JSON.parse(GM_getValue('karta','')||'null')}catch(e){}
+  if(s&&(+s.ts||0)>(+d.karta.ts||0))return false;
+  const t=JSON.stringify(d.karta);if(GM_getValue('karta','')===t)return false;
+  GM_setValue('karta',t);return true;
+}
+
 /* ---------- Lista z Dysku Google (ten sam kod synchronizacji co w bibliotece) ---------- */
 const SYRE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec\?k=[\w-]{16,}$/;
 function zDysku(sila){
@@ -76,7 +88,9 @@ function zDysku(sila){
   const t=+GM_getValue('syncT',0)||0;if(!sila&&Date.now()-t<15*60e3)return;
   GM_setValue('syncT',Date.now());
   GM_xmlhttpRequest({method:'GET',url:u+'&co=w',timeout:30000,onload:r=>{try{
-    const o=JSON.parse(r.responseText);if(!o.ok||!o.w)return;const d=JSON.parse(o.w);if(d.v!==1||!Array.isArray(d.gry)||!d.gry.length)return;
+    const o=JSON.parse(r.responseText);if(!o.ok||!o.w)return;const d=JSON.parse(o.w);
+    if(bierzKarte(d)){wczytaj();skanuj()}
+    if(d.v!==1||!Array.isArray(d.gry)||!d.gry.length)return;
     let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
     if(s&&Array.isArray(s.gry)&&(+s.ts||0)>=(+d.ts||0))return;
     GM_setValue('lista',o.w);wczytaj();skanuj()}catch(e){}}});
@@ -90,6 +104,7 @@ if(document.querySelector('meta[name="biblioteka-gier"]')){
   let last='';
   const bierz=()=>{let t=null;try{t=localStorage.getItem('wtyczka-v1')}catch(e){}if(!t||t===last)return;
     try{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.gry))return;last=t;document.documentElement.dataset.wtyczka=d.gry.length;
+      bierzKarte(d);
       let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
       if(s&&Array.isArray(s.gry)&&((+s.ts||0)>(+d.ts||0)||s.gry.length&&!d.gry.length))return;
       if(GM_getValue('lista','')!==t)GM_setValue('lista',t)}catch(e){}
@@ -103,17 +118,24 @@ if(location.protocol==='file:')return;
 /* ---------- Dopasowywanie tytułów ---------- */
 const SKLEP={n3ds:'3ds',dsi:'ds',switch:'sw',xbla:'x360',gb:'gb',gbc:'gbc',mcd:'md','32x':'md'};
 const NAZWA={n3ds:'3DS',dsi:'DS',switch:'Switch',ps4:'PS4',x360:'Xbox 360',xbla:'Xbox 360',gba:'GBA',gbc:'GBC',gb:'Game Boy',ds:'DS',nes:'NES',snes:'SNES',n64:'N64',gc:'GameCube',wii:'Wii',ps1:'PS1',ps2:'PS2',psp:'PSP',md:'Mega Drive',dc:'Dreamcast',sat:'Saturn',xbox:'Xbox',gg:'Game Gear',sms:'Master System',amiga:'Amiga',c64:'C64'};
-let L=null,IDX=new Map(),PAM=new Map(),GRY=[];
-let on=GM_getValue('on',false),opt=Object.assign({m:1,n:1,p:1,a:0},GM_getValue('opt',{})),str=GM_getValue('strony',{});
+let L=null,IDX=new Map(),PAM=new Map(),GRY=[],KI=null;
+const OPT0={m:1,n:1,p:1,a:0,k:1};
+let on=GM_getValue('on',false),opt=Object.assign({},OPT0,GM_getValue('opt',{})),str=GM_getValue('strony',{});
 /* tryb: 'w' = wszystkie gry, z listy w ramkach; 'l' = tylko gry z listy, reszta znika ze strony */
 let tryb=GM_getValue('tryb','w')==='l'?'l':'w';
 const host=location.hostname.replace(/^www\./,'');
 function wczytaj(){
-  L=null;IDX=new Map();PAM=new Map();GRY=[];
+  L=null;IDX=new Map();PAM=new Map();GRY=[];KI=null;
+  const dodaj=(t,p,s,al,x)=>{const g={t,p,s,sk:SKLEP[p]||p,x:x.map(q=>WT.zlep(WT.tok(WT.bezNaw(q))))};
+    for(const[i,q]of[t,...al].entries())for(const[k,ed,n]of WT.klucze(q)){const h=k.slice(0,2);if(!IDX.has(h))IDX.set(h,[]);IDX.get(h).push({k,ed,n,g,al:i>0})}
+    return g};
   try{const d=JSON.parse(GM_getValue('lista','')||'null');if(!d||!Array.isArray(d.gry))return;L={ts:d.ts,y:0};GRY=d.gry;
-    for(const[t,p,s,al=[],x=[]]of d.gry){if(s==='y')L.y++;
-      const g={t,p,s,sk:SKLEP[p]||p,x:x.map(q=>WT.zlep(WT.tok(WT.bezNaw(q))))};
-      for(const[i,q]of[t,...al].entries())for(const[k,ed,n]of WT.klucze(q)){const h=k.slice(0,2);if(!IDX.has(h))IDX.set(h,[]);IDX.get(h).push({k,ed,n,g,al:i>0})}}
+    const po=new Map();
+    for(const[t,p,s,al=[],x=[]]of d.gry){if(s==='y')L.y++;po.set(p+'\n'+t,dodaj(t,p,s,al,x))}
+    /* gry z karty: przy grze z listy tylko znacznik, pozostałe jako osobne wpisy „k” */
+    let k=null;try{k=JSON.parse(GM_getValue('karta','')||'null')}catch(e){}
+    if(k&&Array.isArray(k.g)&&k.g.length){KI={n:k.g.length,ts:k.ts};
+      for(const[t,p,al=[],x=[]]of k.g){const g=po.get(p+'\n'+t);if(g)g.k=1;else dodaj(t,p,'k',al,x).k=1}}
   }catch(e){L=null}
 }
 /* tekst ze sklepu → pasujące gry; poziom 3 = to ta gra, 2 = ta gra w innym wydaniu, 1 = do sprawdzenia */
@@ -476,7 +498,7 @@ const cxHost=$c('div');cxHost.dataset.gzlCex='';
 const cxCien=cxHost.attachShadow({mode:'open'});tylkoLudzie(cxCien);
 /* panel CeX w stylu biblioteki: czerwony nagłówek w kratkę, karty jak kafelki konsol (kolorowe tło w kratkę pod okładką) */
 cxCien.append($c('style',{textContent:`
-:host{display:block;margin:0 0 32px;--r:#d8152d;--r2:#a80f22;--ink:#141a26;--soft:#4c586e;--pan2:#e3e8f0;--line:#d5dce7;--y:#12873f;--m:#ffc21a;--p:#2667d6;--f:GzlRubik,Rubik,system-ui,sans-serif;
+:host{display:block;margin:0 0 32px;--r:#d8152d;--r2:#a80f22;--ink:#141a26;--soft:#4c586e;--pan2:#e3e8f0;--line:#d5dce7;--y:#12873f;--m:#ffc21a;--p:#2667d6;--k:#7b3fd4;--f:GzlRubik,Rubik,system-ui,sans-serif;
   --krata:radial-gradient(80% 110% at 22% 12%,rgba(255,255,255,.28),rgba(255,255,255,0) 62%),conic-gradient(rgba(255,255,255,.06) 25%,transparent 0 50%,rgba(255,255,255,.06) 0 75%,transparent 0) 0 0/24px 24px;
   --cien:0 3px 0 rgba(20,40,80,.12),0 12px 20px -10px rgba(20,40,80,.4)}
 *{box-sizing:border-box;margin:0}
@@ -488,7 +510,7 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .hero h2{font:900 30px/1.05 var(--f);letter-spacing:-.01em}.hero p{font:500 14.5px/1.35 var(--f);opacity:.92;margin-top:6px}
 .cn{display:flex;gap:8px;flex-wrap:wrap}.ch{display:flex;flex-direction:column;min-width:74px;padding:9px 14px;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .ch b{font:800 24px/1 var(--f);font-variant-numeric:tabular-nums}.ch span{font:600 12px/1.2 var(--f);color:var(--soft);margin-top:4px;white-space:nowrap}
-.ch.y b{color:var(--y)}.ch.m b{color:#9a6b00}.ch.p b{color:var(--p)}
+.ch.y b{color:var(--y)}.ch.m b{color:#9a6b00}.ch.p b{color:var(--p)}.ch.k b{color:var(--k)}
 .ods{display:inline-flex;align-items:center;gap:8px;margin-left:auto;min-height:46px;padding:0 18px;border-radius:15px;background:rgba(255,255,255,.18);color:#fff;font:700 14px/1 var(--f);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);transition:background .15s}
 .ods:hover{background:rgba(255,255,255,.3)}
 .ld{display:flex;align-items:center;gap:14px}.kr{width:30px;height:30px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;animation:kr .8s linear infinite}@keyframes kr{to{transform:rotate(1turn)}}
@@ -498,12 +520,12 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .s{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:22px 18px}
 a.c{position:relative;display:flex;flex-direction:column;background:#fff;border:3px solid #fff;border-radius:20px;color:inherit;text-decoration:none;box-shadow:var(--cien);transition:transform .15s,box-shadow .15s}
 a.c:hover{transform:translateY(-4px);box-shadow:0 3px 0 rgba(20,40,80,.12),0 22px 28px -14px rgba(20,40,80,.55)}
-a.c.y{border-color:var(--y)}a.c.m{border-color:var(--m)}a.c.p{border:3px dashed var(--p)}
+a.c.y{border-color:var(--y)}a.c.m{border-color:var(--m)}a.c.k{border-color:var(--k)}a.c.p{border:3px dashed var(--p)}
 .im{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:16px 16px 12px;border-radius:16px 16px 0 0;background:var(--krata),var(--pc)}
 .im .zp{position:absolute;inset:0;margin:auto;width:38%;height:38%;color:#fff;opacity:.45;stroke-width:1.6}.im img{position:absolute;z-index:1;left:16px;top:16px;width:calc(100% - 32px);height:calc(100% - 28px);object-fit:contain;border-radius:6px;filter:drop-shadow(0 10px 12px rgba(0,0,0,.38));transition:transform .2s}
 a.c:hover .im img{transform:scale(1.04) rotate(-1deg)}
 .tg{position:absolute;left:50%;top:-3px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;max-width:calc(100% - 20px);padding:6px 12px 7px;border-radius:0 0 13px 13px;font:700 13px/1.15 var(--f);color:#fff;background:var(--y);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
-.tg svg{width:15px;height:15px;stroke-width:3}a.c.m .tg{background:var(--m);color:var(--ink)}a.c.p .tg{background:var(--p);font-size:12px}
+.tg svg{width:15px;height:15px;stroke-width:3}a.c.m .tg{background:var(--m);color:var(--ink)}a.c.p .tg{background:var(--p);font-size:12px}a.c.k .tg{background:var(--k)}
 .bd{display:flex;flex-direction:column;gap:5px;flex:1;padding:12px 14px 14px}
 .bd small{font:600 12px/1.2 var(--f);color:var(--soft)}.t{font:700 15.5px/1.25 var(--f)}
 .ce{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
@@ -664,9 +686,9 @@ function cexRysuj(){
             $c('span',{className:'dt'},$c('i',{className:online?'on':''}),online?'Online':st.length?'W sklepach':'')))));
     }
     return $c('div',{className:'s'},...el)};
-  const pewne=s.gry.filter(g=>g.o.s!=='p'),niep=s.gry.filter(g=>g.o.s==='p'),ny=pewne.filter(g=>g.o.s==='y').length,nm=pewne.length-ny,ile=pewne.length;
+  const pewne=s.gry.filter(g=>g.o.s!=='p'),niep=s.gry.filter(g=>g.o.s==='p'),ny=pewne.filter(g=>g.o.s==='y').length,nk=pewne.filter(g=>g.o.s==='k').length,nm=pewne.length-ny-nk,ile=pewne.length;
   const ch=(k,n,t)=>$c('div',{className:'ch '+k},$c('b',{textContent:String(n)}),$c('span',{textContent:t}));
-  const cn=$c('div',{className:'cn'},ch('y',ny,'na liście'));if(nm)cn.append(ch('m',nm,'może'));if(niep.length)cn.append(ch('p',niep.length,'do sprawdzenia'));
+  const cn=$c('div',{className:'cn'},ch('y',ny,'na liście'));if(nm)cn.append(ch('m',nm,'może'));if(nk)cn.append(ch('k',nk,'na karcie'));if(niep.length)cn.append(ch('p',niep.length,'do sprawdzenia'));
   const opis=s.pelne?`Przejrzane wszystkie ${s.razem} ${odmW(s.razem)}, nie tylko ta strona.`:`Szukane były tytuły z listy wśród ${s.razem} ${odmW(s.razem)}.`;
   const w=[$c('div',{className:'hero'},$c('div',{},$c('h2',{textContent:ile?`Z Twojej listy: ${ile} ${odm(ile)}`:'Nic pewnego z Twojej listy'}),$c('p',{textContent:opis})),cn,odsw)];
   if(ile)w.push(siatkaKart(pewne));
@@ -679,13 +701,18 @@ function cexRysuj(){
 function ocen(r,S,tyt){
   let naj=null;const gry=[];
   for(const{g,l}of r){
-    if(S.size&&!maKonsole(S,g))continue;if(l===1&&(!opt.p||!tyt||g.s==='n'))continue;if(g.s==='m'&&!opt.m||g.s==='n'&&!opt.n)continue;
-    const w=l*10+{y:3,m:2,n:1}[g.s];gry.push({g,l,w});if(!naj||w>naj.w)naj={g,l,w};
+    /* k = gra jest na karcie 3DS (i opcja włączona): wtedy pokazuję ją, nawet gdy na liście jest „Odpada” albo „Może” jest wyłączone */
+    const k=!!(opt.k&&g.k);
+    if(S.size&&!maKonsole(S,g))continue;if(g.s==='k'&&!k)continue;
+    if(l===1&&(!opt.p||!tyt||g.s==='n'&&!k))continue;if(!k&&(g.s==='m'&&!opt.m||g.s==='n'&&!opt.n))continue;
+    const s=k&&(g.s==='n'||g.s==='k'||g.s==='m'&&!opt.m)?'k':g.s;
+    const w=l*10+{y:3,m:2,k:1.5,n:1}[s]+(k?.5:0);gry.push({g,l,w,s,k});if(!naj||w>naj.w)naj={g,l,w,s,k};
   }
-  if(!naj)return null;const{g,l,w}=naj,pn=S.size?'':' · '+[...new Set(gry.filter(x=>x.g.s===g.s&&x.l===l&&x.g.t===g.t).map(x=>NAZWA[x.g.p]||x.g.p.toUpperCase()))].join(', ');
+  if(!naj)return null;const{g,l,w,s,k}=naj,pn=S.size?'':' · '+[...new Set(gry.filter(x=>x.s===s&&x.l===l&&x.g.t===g.t).map(x=>NAZWA[x.g.p]||x.g.p.toUpperCase()))].join(', ');
   if(l===1)return{s:'p',w,t:'Sprawdź: '+[...new Set(gry.filter(x=>x.l===1).map(x=>x.g.t))].slice(0,3).join(', ')+pn};
-  if(g.s==='n')return{s:'n',w,t:''};
-  return{s:g.s,w,t:(g.s==='y'?'✓ Na liście':'Może')+(l===2?': '+g.t:'')+pn};
+  if(s==='n')return{s:'n',w,t:''};
+  if(s==='k')return{s:'k',w,t:'Masz na karcie'+(l===2?': '+g.t:'')+pn};
+  return{s,w,t:(s==='y'?'✓ Na liście':'Może')+(k?' · na karcie':'')+(l===2?': '+g.t:'')+pn};
 }
 /* jak narysować ramkę, żeby nie zepsuć wyglądu sklepu */
 function ksztalt(e){
@@ -710,9 +737,9 @@ function ksztalt(e){
 const CSS=`
 @font-face{font-family:GzlRubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nPrXyi0A.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:GzlRubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(https://fonts.gstatic.com/s/rubik/v31/iJWKBXyIfDnIV7nBrXw.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-[data-gzl]{--gzl:#12873f;--gzlt:#fff}[data-gzl="m"]{--gzl:#ffc21a;--gzlt:#141a26}[data-gzl="p"]{--gzl:#2667d6;--gzlt:#fff}
+[data-gzl]{--gzl:#12873f;--gzlt:#fff}[data-gzl="m"]{--gzl:#ffc21a;--gzlt:#141a26}[data-gzl="p"]{--gzl:#2667d6;--gzlt:#fff}[data-gzl="k"]{--gzl:#7b3fd4;--gzlt:#fff}
 [data-gzl][data-gzl-k*="s"]{position:relative!important}
-[data-gzl="y"],[data-gzl="m"]{box-shadow:0 0 0 1px var(--gzl),0 6px 26px -4px color-mix(in srgb,var(--gzl) 75%,transparent)!important}
+[data-gzl="y"],[data-gzl="m"],[data-gzl="k"]{box-shadow:0 0 0 1px var(--gzl),0 6px 26px -4px color-mix(in srgb,var(--gzl) 75%,transparent)!important}
 [data-gzl]:not([data-gzl="n"]):not([data-gzl-k*="o"]):not([data-gzl-k="h"])::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;transform:none!important;opacity:1!important;background:none!important;border:5px solid var(--gzl)!important;border-radius:inherit!important;box-sizing:border-box!important;pointer-events:none!important;z-index:30!important}
 [data-gzl="p"]:not([data-gzl="n"]):not([data-gzl-k*="o"]):not([data-gzl-k="h"])::before{border:3px dashed var(--gzl)!important}
 [data-gzl][data-gzl-k*="o"]:not([data-gzl="n"]){outline:5px solid var(--gzl)!important;outline-offset:-5px!important}
@@ -749,7 +776,7 @@ const IK={
 };
 const ik=(n,kl='')=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');if(kl)s.setAttribute('class',kl);s.innerHTML=IK[n];return s};
 cien.append($c('style',{textContent:`
-:host{all:initial;color-scheme:light;--r:#d8152d;--r2:#a80f22;--ink:#141a26;--soft:#4c586e;--pan2:#e3e8f0;--line:#d5dce7;--y:#12873f;--m:#ffc21a;--p:#2667d6;
+:host{all:initial;color-scheme:light;--r:#d8152d;--r2:#a80f22;--ink:#141a26;--soft:#4c586e;--pan2:#e3e8f0;--line:#d5dce7;--y:#12873f;--m:#ffc21a;--p:#2667d6;--k:#7b3fd4;
   --f:GzlRubik,Rubik,system-ui,sans-serif;--cien:0 0 0 1px rgba(20,26,38,.07),0 3px 0 rgba(20,40,80,.12),0 22px 40px -14px rgba(20,40,80,.62);
   --krata:radial-gradient(80% 110% at 22% 12%,rgba(255,255,255,.3),rgba(255,255,255,0) 62%),conic-gradient(rgba(255,255,255,.06) 25%,transparent 0 50%,rgba(255,255,255,.06) 0 75%,transparent 0) 0 0/22px 22px}
 *{box-sizing:border-box;margin:0}
@@ -772,6 +799,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .c.y{background:color-mix(in srgb,var(--y) 11%,#fff)}.c.y b{color:var(--y)}
 .c.m{background:color-mix(in srgb,var(--m) 22%,#fff)}.c.m b{color:#9a6b00}
 .c.p{background:color-mix(in srgb,var(--p) 10%,#fff)}.c.p b{color:var(--p)}
+.c.k{background:color-mix(in srgb,var(--k) 10%,#fff)}.c.k b{color:var(--k)}
 .c.h b{color:var(--soft)}
 .sg{display:flex;align-items:center;gap:3px;padding:4px;border-radius:18px;background:var(--pan2)}
 .sg button{display:flex;align-items:center;gap:7px;min-height:46px;padding:0 15px;border-radius:14px;font:600 15px/1 var(--f);color:var(--soft);white-space:nowrap;transition:background .15s,color .15s}
@@ -804,7 +832,7 @@ button.a.go{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000;transition:
 .pr2{position:relative;width:40px;height:40px;flex:none;border-radius:11px;background:#fff;border:2px solid var(--line);overflow:hidden}
 .pr2::before{content:"";position:absolute;inset:6px 8px 12px;border-radius:4px;background:linear-gradient(135deg,#7aa7e8,#2667d6)}
 .pr2::after{content:"";position:absolute;left:8px;right:12px;bottom:5px;height:4px;border-radius:2px;background:#b3bccb}
-.pr2.m{border:3px solid var(--m)}.pr2.n{opacity:.35;filter:grayscale(1)}.pr2.p{border:2.5px dashed var(--p)}
+.pr2.m{border:3px solid var(--m)}.pr2.n{opacity:.35;filter:grayscale(1)}.pr2.p{border:2.5px dashed var(--p)}.pr2.k{border:3px solid var(--k)}
 .pr2.a{display:grid;place-items:center;border:2px solid var(--line);color:var(--soft)}.pr2.a::before,.pr2.a::after{display:none}
 .bt{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 18px}
 .bn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;font:700 14px/1 var(--f);background:var(--pan2);color:var(--ink);transition:background .15s,transform .1s}
@@ -826,8 +854,8 @@ function rysuj(skl=jest){
   if(!host_.isConnected)document.documentElement.append(host_);
   /* na CeX z całym wynikiem liczą się gry z panelu, a nie z tej jednej strony */
   const cxOk=!!(cx&&cx.stan==='ok'),zr=cxOk?cx.gry.map(g=>g.o):[...ozn.values()];
-  const ny=zr.filter(o=>o.s==='y').length,nm=zr.filter(o=>o.s==='m').length,np=zr.filter(o=>o.s==='p').length;
-  const kl=[on,L&&L.y,L&&L.ts,ny,nm,np,menu,wkl,blLista,zwin,idz,lista.length,opt.m,opt.n,opt.p,opt.a,tryb,ukr.size,nastJest,dz?[dz.trwa,dz.strony,dz.dodane,dz.koniec,dz.blad,dz.czeka].join('/'):'',cx?[cx.stan,cx.razem,cx.pelne,cx.krok&&cx.krok.join('/'),cx.blad].join('/'):''].join();if(kl===poz)return;poz=kl;
+  const ny=zr.filter(o=>o.s==='y').length,nm=zr.filter(o=>o.s==='m').length,np=zr.filter(o=>o.s==='p').length,nk=zr.filter(o=>o.s==='k').length;
+  const kl=[on,L&&L.y,L&&L.ts,ny,nm,np,nk,KI&&KI.n,KI&&KI.ts,menu,wkl,blLista,zwin,idz,lista.length,opt.m,opt.n,opt.p,opt.a,opt.k,tryb,ukr.size,nastJest,dz?[dz.trwa,dz.strony,dz.dodane,dz.koniec,dz.blad,dz.czeka].join('/'):'',cx?[cx.stan,cx.razem,cx.pelne,cx.krok&&cx.krok.join('/'),cx.blad].join('/'):''].join();if(kl===poz)return;poz=kl;
   const w=[];
   if(menu)w.push(panelUst());
   const d=$c('div',{className:'d'});
@@ -841,6 +869,7 @@ function rysuj(skl=jest){
     st.append(chip('y',ny,'na liście'));
     if(!zwin){
       if(nm)st.append(chip('m',nm,'może'));
+      if(nk)st.append(chip('k',nk,'na karcie'));
       if(np)st.append(chip('p',np,'do sprawdzenia'));
       if(tryb==='l'&&ukr.size&&!cxOk)st.append(chip('h',ukr.size,'ukryte'));
     }
@@ -895,13 +924,14 @@ function panelUst(){
   p.append($c('div',{className:'sc'},$c('h3',{textContent:'Jak zaznaczać'}),
     rw('m','„Może” na żółto','Gry, przy których się wahasz, w żółtej ramce','m'),
     rw('n','Przygaszaj odrzucone','Gry, których nie chcesz, są wyblakłe','n'),
-    rw('p','Pokazuj niepewne','Podobne tytuły do sprawdzenia: poprawki, inne wydania','p')),
+    rw('p','Pokazuj niepewne','Podobne tytuły do sprawdzenia: poprawki, inne wydania','p'),
+    rw('k','Pokazuj gry, które masz na 3DS-ie',KI?`${KI.n} ${odm(KI.n)} z karty pamięci w fioletowej ramce (karta wczytana ${new Date(KI.ts).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})})`:'Wczytaj kartę w bibliotece: lista gier na 3DS, na dole „Wczytaj kartę 3DS”','k')),
     $c('div',{className:'sc'},$c('h3',{textContent:'Tylko z listy'}),
     rw('a','Doczytuj strony od razu','Po wejściu na wyniki zbiorę gry z listy ze wszystkich stron','a')));
   const bt=$c('div',{className:'bt'});
   if(wkl){
     p.append(taLista);if(blLista)p.append($c('div',{className:'bl',textContent:blLista}));
-    bt.append($c('button',{className:'bn pri',type:'button',textContent:'Zapisz listę',onclick:()=>{try{const d=JSON.parse(taLista.value);if(d.v!==1||!Array.isArray(d.gry))throw 0;GM_setValue('lista',taLista.value.trim());taLista.value='';wkl=false;blLista='';wczytaj();usunDociag();skanuj()}catch(e){blLista='To nie wygląda na listę z biblioteki. Skopiuj ją jeszcze raz przyciskiem „Kopiuj listę do wtyczki”.';poz='';rysuj()}}}),
+    bt.append($c('button',{className:'bn pri',type:'button',textContent:'Zapisz listę',onclick:()=>{try{const d=JSON.parse(taLista.value);if(d.v!==1||!Array.isArray(d.gry))throw 0;bierzKarte(d);GM_setValue('lista',taLista.value.trim());taLista.value='';wkl=false;blLista='';wczytaj();usunDociag();skanuj()}catch(e){blLista='To nie wygląda na listę z biblioteki. Skopiuj ją jeszcze raz przyciskiem „Kopiuj listę do wtyczki”.';poz='';rysuj()}}}),
       $c('button',{className:'bn',type:'button',textContent:'Anuluj',onclick:()=>{wkl=false;blLista='';rysuj()}}));
     setTimeout(()=>taLista.focus(),0);
   }else bt.append($c('button',{className:'bn',type:'button',onclick:()=>{wkl=true;rysuj()}},ik('lista'),'Wklej listę ręcznie'));
@@ -921,7 +951,8 @@ GM_registerMenuCommand('Ukryj pasek na tej stronie',()=>strona('u'));
 function recznie(){const ukryty=str[host]==='u';if(ukryty||!on&&!jest){str={...str,[host]:'t'};GM_setValue('strony',str)}if(ukryty&&on){poz='';skanuj();return}wlacz(!on)}
 addEventListener('keydown',e=>{if(e.isTrusted===false)return;if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyG'){e.preventDefault();recznie()}},true);
 GM_addValueChangeListener('on',(k,a,b,z)=>{if(z&&on!==!!b){on=!!b;skanuj()}});
-GM_addValueChangeListener('opt',(k,a,b,z)=>{if(z){opt=Object.assign({m:1,n:1,p:1,a:0},b);skanuj()}});
+GM_addValueChangeListener('opt',(k,a,b,z)=>{if(z){opt=Object.assign({},OPT0,b);skanuj()}});
+GM_addValueChangeListener('karta',(k,a,b,z)=>{if(z){wczytaj();poz='';skanuj()}});
 GM_addValueChangeListener('tryb',(k,a,b,z)=>{const v=b==='l'?'l':'w';if(z&&tryb!==v){tryb=v;if(v!=='l')usunDociag();skanuj()}});
 GM_addValueChangeListener('lista',(k,a,b,z)=>{if(z){wczytaj();poz='';usunDociag();skanuj()}});
 
