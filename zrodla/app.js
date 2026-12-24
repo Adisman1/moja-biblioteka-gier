@@ -1867,19 +1867,23 @@
             x.push(o.G[k].t);
       return [[...new Set([...(g.a || []), ...(g.q || [])])].slice(0, 6), x];
     };
+    const KD = window.KARTA && KARTA.dane(),
+      inne = [];
     for (const [p, m] of by) {
       const o = await loadP(p);
       if (n !== wtN) return wtO;
       for (const [i, s] of m) {
         const g = o.by[i];
         if (!g) continue;
-        gry.push([g.t, p, s, ...opisz(p, o, g)]);
+        const op = opisz(p, o, g);
+        gry.push([g.t, p, s, ...op]);
+        /* gra z listy, której inna wersja jest na karcie (np. Aladdin na GBA, a na karcie SNES): dla trybu „Brakujące” */
+        if (KD && s !== "n" && !KARTA.ma(p, i) && window.BX && BX.naKarcie && BX.naKarcie(p, i)) inne.push([g.t, p, ...op, 1]);
       }
     }
     /* gry z karty pamięci 3DS (karta.js), tylko z tej przeglądarki; po „Zapomnij kartę” pusta lista z datą zapomnienia,
        żeby wtyczka też zapomniała. Wtyczka trzyma kartę osobno, więc lista z komputera bez karty jej nie kasuje. */
     let karta = null;
-    const KD = window.KARTA && KARTA.dane();
     if (KD) {
       const kg = [];
       for (const p of Object.keys(KD.g)) {
@@ -1895,7 +1899,7 @@
           if (g) kg.push([g.t, p, ...opisz(p, o, g)]);
         }
       }
-      karta = { ts: KD.ts, g: kg };
+      karta = { ts: KD.ts, g: kg.concat(inne) };
     } else {
       const z = +localStorage.getItem("karta-3ds-zap") || 0;
       if (z) karta = { ts: z, g: [] };
@@ -1914,7 +1918,7 @@
     if (!e) return;
     const d = wtO ? JSON.parse(wtO) : null,
       n = d ? d.gry.filter((g) => g[2] === "y").length : 0,
-      k = d && d.karta ? d.karta.g.length : 0,
+      k = d && d.karta ? d.karta.g.filter((x) => !x[4]).length : 0,
       ok = document.documentElement.dataset.wtyczka;
     e.textContent = ok
       ? `Połączona. W sklepach zobaczysz ${n} ${pl(n)} z listy${

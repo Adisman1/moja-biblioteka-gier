@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.6.0
+// @version      1.7.0
 // @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
@@ -121,8 +121,12 @@ const NAZWA={n3ds:'3DS',dsi:'DS',switch:'Switch',ps4:'PS4',x360:'Xbox 360',xbla:
 let L=null,IDX=new Map(),PAM=new Map(),GRY=[],KI=null;
 const OPT0={m:1,n:1,p:1,a:0,k:1};
 let on=GM_getValue('on',false),opt=Object.assign({},OPT0,GM_getValue('opt',{})),str=GM_getValue('strony',{});
-/* tryb: 'w' = wszystkie gry, z listy w ramkach; 'l' = tylko gry z listy, reszta znika ze strony */
-let tryb=GM_getValue('tryb','w')==='l'?'l':'w';
+/* tryb: 'w' = wszystkie gry, z listy w ramkach; 'l' = tylko gry z listy, reszta znika ze strony;
+   'b' = brakujące: tylko gry z listy, których nie masz na karcie 3DS (ani w innej wersji) */
+const trybOk=v=>v==='l'||v==='b'?v:'w';
+let tryb=trybOk(GM_getValue('tryb','w'));
+/* które oznaczone gry zostają na stronie w trybach z filtrem */
+const zostaw=o=>o.s!=='n'&&(tryb!=='b'||o.s!=='k'&&!o.na);
 const host=location.hostname.replace(/^www\./,'');
 function wczytaj(){
   L=null;IDX=new Map();PAM=new Map();GRY=[];KI=null;
@@ -134,8 +138,9 @@ function wczytaj(){
     for(const[t,p,s,al=[],x=[]]of d.gry){if(s==='y')L.y++;po.set(p+'\n'+t,dodaj(t,p,s,al,x))}
     /* gry z karty: przy grze z listy tylko znacznik, pozostałe jako osobne wpisy „k” */
     let k=null;try{k=JSON.parse(GM_getValue('karta','')||'null')}catch(e){}
-    if(k&&Array.isArray(k.g)&&k.g.length){KI={n:k.g.length,ts:k.ts};
-      for(const[t,p,al=[],x=[]]of k.g){const g=po.get(p+'\n'+t);if(g)g.k=1;else dodaj(t,p,'k',al,x).k=1}}
+    if(k&&Array.isArray(k.g)&&k.g.length){KI={n:k.g.filter(e=>!e[4]).length,ts:k.ts};
+      for(const[t,p,al=[],x=[],w]of k.g){const g=po.get(p+'\n'+t);if(w){if(g)g.kw=1;continue}if(g)g.k=1;else dodaj(t,p,'k',al,x).k=1}
+      if(!KI.n)KI=null}
   }catch(e){L=null}
 }
 /* tekst ze sklepu → pasujące gry; poziom 3 = to ta gra, 2 = ta gra w innym wydaniu, 1 = do sprawdzenia */
@@ -237,7 +242,7 @@ function skanuj(){
   /* sklep przeszedł na inne wyniki bez przeładowania: doczytane gry były z poprzednich */
   if(adr!==location.href){adr=location.href;usunDociag()}
   platStrony();
-  const filtr=tryb==='l'&&!kasa(),tymcz=ukr.size>0||ukr2.size>0,sx=scrollX,sy=scrollY;
+  const filtr=tryb!=='w'&&!kasa(),tymcz=ukr.size>0||ukr2.size>0,sx=scrollX,sy=scrollY;
   /* ukryte kafelki na chwilę wracają, żeby dało się je zmierzyć i sprawdzić od nowa (bez mrugania, przeglądarka nie zdąży tego narysować) */
   if(tymcz)stylU.media='not all';
   const{kart,h1}=zbierz(document);
@@ -247,7 +252,7 @@ function skanuj(){
     const k=h1.has(e)?'h':ksztalt(e);
     if(e.dataset.gzl!==o.s)e.dataset.gzl=o.s;if(e.dataset.gzlT!==o.t)e.dataset.gzlT=o.t;if(e.dataset.gzlK!==k)e.dataset.gzlK=k;
   }
-  ozn=nowe;lista=[...nowe].filter(([e,o])=>o.s!=='n').map(([e])=>e).sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return Math.abs(p.top-q.top)>20?p.top-q.top:p.left-q.left});
+  ozn=nowe;lista=[...nowe].filter(([e,o])=>zostaw(o)).map(([e])=>e).sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return Math.abs(p.top-q.top)>20?p.top-q.top:p.left-q.left});
   if(filtr)ukryj(nowe,h1);else odkryj();
   /* CeX: wszystkie wyniki naraz z wyszukiwarki sklepu; strony doczytuję w ramce tylko, gdy to nie działa */
   const cexTak=cexKrok(filtr);
@@ -303,7 +308,7 @@ function podobny(s,k){
 }
 function ukryj(nowe,h1){
   const zost=new Set(),kom=new Set();
-  for(const[e,o]of nowe){if(h1.has(e)){if(o.s!=='n')zost.add(e);continue}const k=komorka(e);if(o.s!=='n')zost.add(k);else kom.add(k)}
+  for(const[e,o]of nowe){if(h1.has(e)){if(zostaw(o))zost.add(e);continue}const k=komorka(e);if(zostaw(o))zost.add(k);else kom.add(k)}
   for(const el of zCena(document)){const k=kafelek(el);if(k)kom.add(komorka(k))}
   /* kafelki bez ceny (np. wyprzedane): reszta komórek tej samej siatki */
   const rodz=new Map();for(const k of[...kom,...zost])if(!h1.has(k)&&k.parentElement&&!rodz.has(k.parentElement))rodz.set(k.parentElement,k);
@@ -453,7 +458,7 @@ async function ponow(s,c,przerwy=[3000,15000,45000]){
 function zRamki(s){
   const d=dok(s);if(!d||!d.body)return;s.strony++;
   const{kart}=zbierz(d),nowe=[];
-  for(const[e,o]of kart){if(o.s==='n')continue;const k=komorka(e),q=klucz(k);if(s.klucze.has(q))continue;s.klucze.add(q);nowe.push(k)}
+  for(const[e,o]of kart){if(!zostaw(o))continue;const k=komorka(e),q=klucz(k);if(s.klucze.has(q))continue;s.klucze.add(q);nowe.push(k)}
   if(!nowe.length)return;
   const box=pudlo(s,nowe[0]),base=d.baseURI;
   for(const k of nowe){const c=document.importNode(k,true);popraw(c,base);box.append(c);s.dodane++}
@@ -620,9 +625,9 @@ async function cexPobierz(s){
       if(!h||!h.boxName||wid.has(h.objectID))continue;wid.add(h.objectID);
       const r=dopasuj(h.boxName);if(!r.length)continue;
       const kat=h.categoryFriendlyName||h.categoryName||'',S=CEXKAT[kat]?new Set(CEXKAT[kat]):WT.plat(kat),o=ocen(r,S.size?S:WT.plat(h.boxName).size?WT.plat(h.boxName):plS,true);
-      if(o&&o.s!=='n')gry.push({h,o,kat});
+      if(o&&zostaw(o))gry.push({h,o,kat});
     }
-    const ks=o=>({y:0,m:1,p:2})[o.s];
+    const ks=o=>({y:0,m:1,k:2,p:3})[o.s];
     gry.sort((a,b)=>a.kat.localeCompare(b.kat,'pl')||ks(a.o)-ks(b.o)||a.h.boxName.localeCompare(b.h.boxName,'pl'));
     s.gry=gry;s.wal=c.wal;s.stan='ok';
   }catch(e){if(s===cx){s.stan='blad';s.blad=String(e&&e.message||e)}}
@@ -708,11 +713,11 @@ function ocen(r,S,tyt){
     const s=k&&(g.s==='n'||g.s==='k'||g.s==='m'&&!opt.m)?'k':g.s;
     const w=l*10+{y:3,m:2,k:1.5,n:1}[s]+(k?.5:0);gry.push({g,l,w,s,k});if(!naj||w>naj.w)naj={g,l,w,s,k};
   }
-  if(!naj)return null;const{g,l,w,s,k}=naj,pn=S.size?'':' · '+[...new Set(gry.filter(x=>x.s===s&&x.l===l&&x.g.t===g.t).map(x=>NAZWA[x.g.p]||x.g.p.toUpperCase()))].join(', ');
-  if(l===1)return{s:'p',w,t:'Sprawdź: '+[...new Set(gry.filter(x=>x.l===1).map(x=>x.g.t))].slice(0,3).join(', ')+pn};
-  if(s==='n')return{s:'n',w,t:''};
-  if(s==='k')return{s:'k',w,t:'Masz na karcie'+(l===2?': '+g.t:'')+pn};
-  return{s,w,t:(s==='y'?'✓ Na liście':'Może')+(k?' · na karcie':'')+(l===2?': '+g.t:'')+pn};
+  if(!naj)return null;const{g,l,w,s,k}=naj,na=!!(g.k||g.kw),kw=!!(opt.k&&g.kw&&!g.k),pn=S.size?'':' · '+[...new Set(gry.filter(x=>x.s===s&&x.l===l&&x.g.t===g.t).map(x=>NAZWA[x.g.p]||x.g.p.toUpperCase()))].join(', ');
+  if(l===1)return{s:'p',w,na,t:'Sprawdź: '+[...new Set(gry.filter(x=>x.l===1).map(x=>x.g.t))].slice(0,3).join(', ')+pn};
+  if(s==='n')return{s:'n',w,na,t:''};
+  if(s==='k')return{s:'k',w,na,t:'Masz na karcie'+(l===2?': '+g.t:'')+pn};
+  return{s,w,na,t:(s==='y'?'✓ Na liście':'Może')+(k?' · na karcie':kw?' · inna wersja na karcie':'')+(l===2?': '+g.t:'')+pn};
 }
 /* jak narysować ramkę, żeby nie zepsuć wyglądu sklepu */
 function ksztalt(e){
@@ -772,7 +777,7 @@ const IK={
   stop:'<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
   ok:'<path d="M20 6 9 17l-5-5"/>',uwaga:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
   szukaj:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
-  lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',oko:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+  lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',brak:'<path d="M9 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7Z"/><path d="M10 3v4M13 3v4M16 3v4M9 15h6"/>',oko:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
 };
 const ik=(n,kl='')=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');if(kl)s.setAttribute('class',kl);s.innerHTML=IK[n];return s};
 cien.append($c('style',{textContent:`
@@ -861,24 +866,26 @@ function rysuj(skl=jest){
   const d=$c('div',{className:'d'});
   /* czerwony blok = przełącznik całej wtyczki */
   const br=$c('button',{className:'br',type:'button',role:'switch','aria-checked':String(!!on),title:'Włącz lub wyłącz (Alt+Shift+G)',onclick:()=>wlacz(!on)},
-    $c('span',{className:'lg'},ik('pad')),$c('span',{},$c('b',{textContent:'Moja lista'}),$c('small',{textContent:!on?'wyłączona · Alt+Shift+G':!L?'brak listy':tryb==='l'?'tylko gry z listy':'zaznaczam gry z listy'})),sw());
+    $c('span',{className:'lg'},ik('pad')),$c('span',{},$c('b',{textContent:'Moja lista'}),$c('small',{textContent:!on?'wyłączona · Alt+Shift+G':!L?'brak listy':tryb==='b'?'brakujące na karcie':tryb==='l'?'tylko gry z listy':'zaznaczam gry z listy'})),sw());
   d.append(br);
   const chip=(k,n,t)=>$c('div',{className:'c '+k},$c('b',{textContent:String(n)}),$c('span',{textContent:t}));
   if(on&&L){
     const st=$c('div',{className:'st'});
-    st.append(chip('y',ny,'na liście'));
+    if(tryb==='b'){const nb=zr.filter(o=>o.s==='y'&&zostaw(o)).length;st.append(chip('y',nb,'brakuje'))}
+    else st.append(chip('y',ny,'na liście'));
     if(!zwin){
       if(nm)st.append(chip('m',nm,'może'));
       if(nk)st.append(chip('k',nk,'na karcie'));
       if(np)st.append(chip('p',np,'do sprawdzenia'));
-      if(tryb==='l'&&ukr.size&&!cxOk)st.append(chip('h',ukr.size,'ukryte'));
+      if(tryb!=='w'&&ukr.size&&!cxOk)st.append(chip('h',ukr.size,'ukryte'));
     }
     d.append(st);
     if(!zwin){
       /* wybór: wszystkie gry z ramkami albo tylko gry z listy (jak menu w bibliotece) */
       const sg=$c('div',{className:'sg'}),tb=(v,x,i,ti)=>$c('button',{type:'button',title:ti,'aria-pressed':String(tryb===v),onclick:()=>ustawTryb(v)},ik(i),x);
       sg.setAttribute('role','group');sg.setAttribute('aria-label','Które gry pokazywać');
-      sg.append(tb('w','Wszystkie','oko','Wszystkie gry, te z listy w ramkach'),tb('l','Tylko z listy','lista','Gry spoza listy znikają ze strony'));d.append(sg);
+      sg.append(tb('w','Wszystkie','oko','Wszystkie gry, te z listy w ramkach'),tb('l','Tylko z listy','lista','Gry spoza listy znikają ze strony'));
+      if(KI||tryb==='b')sg.append(tb('b','Brakujące','brak','Tylko gry z listy, których nie masz na karcie 3DS (także w innej wersji)'));d.append(sg);
       const a=akcja(cxOk);if(a)d.append(a);
       if(lista.length&&!cxOk){
         const nv=$c('div',{className:'nv'});
@@ -894,7 +901,7 @@ function rysuj(skl=jest){
 }
 /* przycisk albo stan doczytywania w trybie „Tylko z listy” */
 function akcja(cxOk){
-  if(tryb!=='l')return null;
+  if(tryb==='w')return null;
   const dwa=(t,m)=>$c('span',{},t,m?$c('small',{textContent:m}):'');
   const str_=n=>n+' '+(n===1?'strona':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'strony':'stron');
   if(cx&&cx.stan==='laduje')return $c('div',{className:'a pr',role:'status'},ik('szukaj'),dwa('Szukam w całym sklepie…',cx.krok?(cx.pelne===false&&cx.krok[1]<cx.razem?`${cx.krok[0]} z ${cx.krok[1]} tytułów`:`${cx.razem} wyników`):'CeX'),$c('span',{style:'width:10px'}));
@@ -941,7 +948,7 @@ function panelUst(){
 }
 function skocz(d){lista=lista.filter(e=>e.isConnected);if(!lista.length)return;idz=(idz+d+lista.length*2+(idz<0&&d<0?1:0))%lista.length;const e=lista[idz];e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});e.classList.add('gzl-tu');setTimeout(()=>e.classList.remove('gzl-tu'),1100);rysuj()}
 function wlacz(v){on=v;GM_setValue('on',v);idz=-1;skanuj()}
-function ustawTryb(v){tryb=v==='l'?'l':'w';GM_setValue('tryb',tryb);if(tryb!=='l')usunDociag();idz=-1;skanuj()}
+function ustawTryb(v){const b=tryb;tryb=trybOk(v);GM_setValue('tryb',tryb);if(tryb!==b){usunDociag();if(cx){cexStop();cx=null;cxPoz=''}}idz=-1;skanuj()}
 function strona(v){str={...GM_getValue('strony',{})};if(v)str[host]=v;else delete str[host];GM_setValue('strony',str);menu=false;poz='';skanuj()}
 GM_registerMenuCommand('Włącz lub wyłącz zaznaczanie gier (Alt+Shift+G)',()=>recznie());
 GM_registerMenuCommand('Pokazuj wszystkie gry albo tylko z listy',()=>ustawTryb(tryb==='l'?'w':'l'));
@@ -953,7 +960,7 @@ addEventListener('keydown',e=>{if(e.isTrusted===false)return;if(e.altKey&&e.shif
 GM_addValueChangeListener('on',(k,a,b,z)=>{if(z&&on!==!!b){on=!!b;skanuj()}});
 GM_addValueChangeListener('opt',(k,a,b,z)=>{if(z){opt=Object.assign({},OPT0,b);skanuj()}});
 GM_addValueChangeListener('karta',(k,a,b,z)=>{if(z){wczytaj();poz='';skanuj()}});
-GM_addValueChangeListener('tryb',(k,a,b,z)=>{const v=b==='l'?'l':'w';if(z&&tryb!==v){tryb=v;if(v!=='l')usunDociag();skanuj()}});
+GM_addValueChangeListener('tryb',(k,a,b,z)=>{const v=trybOk(b);if(z&&tryb!==v){tryb=v;usunDociag();if(cx){cexStop();cx=null;cxPoz=''}skanuj()}});
 GM_addValueChangeListener('lista',(k,a,b,z)=>{if(z){wczytaj();poz='';usunDociag();skanuj()}});
 
 /* Sklepy doładowują wyniki przy przewijaniu, więc strona jest sprawdzana po każdej zmianie */

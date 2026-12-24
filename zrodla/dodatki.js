@@ -38,6 +38,8 @@
     });
     // filtr „Na karcie / Brak na karcie” liczy inne wersje dopiero z tym spisem, więc lista liczy się od nowa
     if (A && window.KARTA && KARTA.jest() && A.ui.tab === "lista") A.view();
+    // lista dla wtyczki: gry z listy, których inna wersja jest na karcie, znane dopiero z tym spisem
+    if (A && window.KARTA && KARTA.jest() && A.wt) A.wt();
     odswiez();
   };
   BX.op = (p, d) => {
