@@ -42,12 +42,15 @@ def main():
     gds = ('<script>window.GD={st:{},ok:%d,ic:%s,v:%s,%s}</script>'
            % (gd['ok'], json.dumps(ic, separators=(',', ':')), json.dumps(wer, separators=(',', ':')), get))
 
-    # dodatki: opisy i wersje
+    # dodatki: opisy i wersje (skróty treści trafiają do GD.vd, dodatki.js dokleja je jako ?v=)
     dd = os.path.join(P, 'dane', 'dodatki')
+    vdd = {}
     for root, _, files in os.walk(dd):
         for f in files:
             s = os.path.join(root, f)
-            kopiuj(s, os.path.join(DOCS, 'dodatki', os.path.relpath(s, dd)))
+            rel = os.path.relpath(s, dd).replace(os.sep, '/')
+            vdd[rel] = kopiuj(s, os.path.join(DOCS, 'dodatki', rel))
+    gds = gds.replace('window.GD={st:{},', 'window.GD={st:{},vd:%s,' % json.dumps(dict(sorted(vdd.items())), separators=(',', ':')), 1)
     vd = kopiuj(os.path.join(P, 'zrodla', 'dodatki.js'), os.path.join(DOCS, 'dodatki', 'dodatki.js'))
     va = kopiuj(os.path.join(P, 'zrodla', 'app.js'), os.path.join(DOCS, 'app.js'))
     kopiuj(os.path.join(P, 'zrodla', 'moja-lista-w-sklepach.user.js'), os.path.join(DOCS, 'moja-lista-w-sklepach.user.js'))

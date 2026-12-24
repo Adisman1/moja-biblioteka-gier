@@ -16,7 +16,9 @@
   const zaladuj = (u) =>
     new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = BASE + u;
+      // ?v= skrót treści z buduj.py (GD.vd), żeby po aktualizacji opisów przeglądarka nie brała starej kopii z pamięci
+      const v = window.GD && GD.vd && GD.vd[u];
+      s.src = BASE + u + (v ? "?v=" + v : "");
       s.async = true;
       s.onload = ok;
       s.onerror = () => no(Error("Brak pliku " + u));
@@ -102,7 +104,8 @@
   const JZ = "bx-opis-jezyk";
   const poPolsku = () => {
     try {
-      return localStorage.getItem(JZ) === "pl";
+      // nowe tłumaczenia (TranslateGemma) są pokazywane domyślnie; „oryginał” zapamiętuje wybór angielskiego
+      return localStorage.getItem(JZ) !== "en";
     } catch (e) {
       return false;
     }
@@ -110,7 +113,9 @@
   function opisHTML(p, i) {
     const o = OP[p] && OP[p][i];
     if (!o) return "";
-    const [t, k, a, mt] = o,
+    // tylko nowe tłumaczenia (piąty element = 1); stare z modelu allegro były zbyt często bezsensowne
+    const [t, k, a, mt0, nowe] = o,
+      mt = nowe ? mt0 : "",
       j = k === "pl" ? "pl" : "en",
       u = `https://${j}.wikipedia.org/wiki/${encodeURIComponent(a.replace(/ /g, "_"))}`,
       pl = k === "en" && mt && poPolsku();
@@ -118,14 +123,15 @@
       k === "pl"
         ? "Z polskiej Wikipedii"
         : pl
-          ? 'Z angielskiej Wikipedii, przetłumaczone automatycznie (mogą być błędy) · <button class="bx-jz" data-bxj="en">oryginał</button>'
+          ? 'Z angielskiej Wikipedii, tłumaczenie maszynowe · <button class="bx-jz" data-bxj="en">oryginał</button>'
           : `Z angielskiej Wikipedii${mt ? ' · <button class="bx-jz" data-bxj="pl">po polsku</button>' : ""}`;
     // licencja tekstów Wikipedii: CC BY-SA 4.0 (fragment wstępu, czasem skrócony; tłumaczenie to utwór zależny na tej samej licencji)
     return `<div class="bx-op" data-bxop="${esc(p + ":" + i)}"><p class="bx-t" lang="${pl ? "pl" : j}" title="Kliknij, żeby rozwinąć">${esc(pl ? mt : t)}</p><p class="bx-zr">${zr} · <a href="${u}" target="_blank" rel="noopener">cały artykuł</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener license" title="Fragment artykułu Wikipedii na licencji CC BY-SA 4.0">CC BY-SA</a></p></div>`;
   }
   BX.opis = (g, p) => {
     p = p || (A && A.pid);
-    if (!A || !p || g.n) return "";
+    // także pod krótką ręczną notką (g.n): notka to ocena, wstęp z Wikipedii to fakty
+    if (!A || !p) return "";
     if (OP[p]) return opisHTML(p, g.i);
     opisy(p);
     return `<div data-bxo="${esc(p + ":" + g.i)}"></div>`;
@@ -317,7 +323,7 @@
     } catch (e) {}
     dlg.innerHTML = `<div class="dh"><button class="rnd" data-x aria-label="Zamknij">${svg("no")}</button></div><div class="db">${
       okl ? `<div class="hero box" style="${esc(A.gcs ? A.gcs(g) : "")}">${okl}</div>` : ""
-    }<div class="bx-hd"><img src="${esc(A.icon(p))}" alt=""><span>${esc(nazwa(p))}</span></div><h2>${esc(g.t)}</h2><p class="soft">${esc(who)}</p>${g.n ? `<p>${esc(g.n)}</p>` : OP[p] ? opisHTML(p, i) : `<div data-bxo="${esc(p + ":" + i)}"></div>`}${
+    }<div class="bx-hd"><img src="${esc(A.icon(p))}" alt=""><span>${esc(nazwa(p))}</span></div><h2>${esc(g.t)}</h2><p class="soft">${esc(who)}</p>${g.n ? `<p>${esc(g.n)}</p>` : ""}${OP[p] ? opisHTML(p, i) : `<div data-bxo="${esc(p + ":" + i)}"></div>`}${
       g.x ? `<p class="soft">${esc(g.x)}</p>` : ""
     }<div class="act">${["n", "m", "y"]
       .map(
