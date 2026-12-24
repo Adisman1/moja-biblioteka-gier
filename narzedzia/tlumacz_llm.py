@@ -142,7 +142,31 @@ def zapisz(p, d):
     os.replace(f + '.tmp', f)
 
 
+def dolacz_dodatkowe():
+    """opisy znalezione przez opisy_uzupelnij.py (wyszukiwanie w Wikipedii) dla gier, które nie mają jeszcze opisu"""
+    f = os.path.join(TU, 'robocze', 'opisy-dodatkowe.json')
+    if not os.path.exists(f):
+        return
+    dod = json.load(open(f, encoding='utf-8'))
+    zamien, usun = dod.pop('_zamien', {}), dod.pop('_usun', {})
+    dod.pop('_sprawdzone', None)
+    for p in set(dod) | set(zamien) | set(usun):
+        d = wczytaj(p) if os.path.exists(os.path.join(OPISY, p + '.js')) else {}
+        nowe = {i: w for i, w in dod.get(p, {}).items() if i not in d}
+        # opis całej serii zastępuję artykułem o tej konkretnej grze; opis niedotyczący gier usuwam
+        zm = {i: w for i, w in zamien.get(p, {}).items() if i in d and d[i][1:3] != w[1:3]}
+        us = [i for i in usun.get(p, []) if i in d]
+        if nowe or zm or us:
+            d.update(nowe)
+            d.update(zm)
+            for i in us:
+                del d[i]
+            zapisz(p, d)
+            print(f'opisy z wyszukiwania: {p} +{len(nowe)} zamienione {len(zm)} usunięte {len(us)}', flush=True)
+
+
 def main():
+    dolacz_dodatkowe()
     wszystkie = sorted(f[:-3] for f in os.listdir(OPISY) if f.endswith('.js'))
     plat = sys.argv[2].split(',') if len(sys.argv) > 2 else [p for p in NAJPIERW if p in wszystkie] + [p for p in wszystkie if p not in NAJPIERW]
     t0, n0 = time.time(), len(cache)
