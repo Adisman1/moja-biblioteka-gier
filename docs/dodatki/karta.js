@@ -174,45 +174,62 @@
     const n = Object.values(dane.g).reduce((s, m) => s + Object.keys(m).length, 0);
     return `${n} ${ile(n)} (${l.join(", ")})`;
   }
+  // sekcja jest w dwóch miejscach: pod listą gier każdej platformy (tam się jej szuka) i w widoku „Wszystkie platformy”
+  // obok synchronizacji; widać ją tylko przy liście na 3DS
+  let ostatni = "",
+    trwa = false;
   function ui(msg) {
-    const s = document.getElementById("k3s");
-    if (!s) return;
-    const d = dane && new Date(dane.ts);
-    s.innerHTML = msg
-      ? esc(msg)
-      : dane
-        ? `Na karcie: <b>${esc(podsumowanie())}</b>. Wczytana ${d.toLocaleDateString("pl-PL")} o ${d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}${
-            dane.nz.length ? `, ${dane.nz.length} plików nie rozpoznano` : ""
-          }. Te dane są tylko w tej przeglądarce. Po zmianach na karcie wczytaj ją jeszcze raz.`
-        : "Włóż kartę z 3DS do komputera, kliknij „Wczytaj kartę 3DS” i wybierz jej główny folder. Biblioteka zaznaczy gry, które już masz, i podpowie, gdy na karcie jest słabsza wersja gry. Przeglądarka zapyta, czy przesłać pliki: nic nie jest wysyłane, strona czyta tylko ich nazwy.";
-    document.getElementById("k3p").hidden = !dane;
-    document.getElementById("k3x").hidden = !dane;
+    if (msg !== undefined) ostatni = msg;
+    const d = dane && new Date(dane.ts),
+      na3ds = !A || !A.DV || A.DV.id === "3ds",
+      h = ostatni
+        ? esc(ostatni)
+        : dane
+          ? `Na karcie: <b>${esc(podsumowanie())}</b>. Wczytana ${d.toLocaleDateString("pl-PL")} o ${d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}${
+              dane.nz.length ? `, ${dane.nz.length} plików nie rozpoznano` : ""
+            }. Te dane są tylko w tej przeglądarce. Po zmianach na karcie wczytaj ją jeszcze raz.`
+          : "Włóż kartę z 3DS do komputera, kliknij „Wczytaj kartę 3DS” i wybierz jej główny folder. Biblioteka zaznaczy gry, które już masz, i podpowie, gdy na karcie jest słabsza wersja gry. Przeglądarka zapyta, czy przesłać pliki: nic nie jest wysyłane, strona czyta tylko ich nazwy.";
+    for (const s of document.querySelectorAll(".k3")) {
+      s.hidden = !na3ds;
+      const p = s.querySelector(".k3s");
+      if (p.innerHTML !== h) p.innerHTML = h;
+      s.querySelector('[data-k3="p"]').hidden = !dane;
+      s.querySelector('[data-k3="x"]').hidden = !dane;
+      s.querySelector('[data-k3="w"]').disabled = trwa;
+    }
   }
+  KARTA.ui = () => ui();
+  const SEKCJA =
+    '<div class="foot k3"><h2>Karta pamięci 3DS</h2><p class="k3s"></p><div><button class="btn" data-k3="w">Wczytaj kartę 3DS</button><button class="btn" data-k3="p" hidden>Co jest na karcie</button><button class="btn" data-k3="x" hidden>Zapomnij kartę</button></div></div>';
   KARTA.init = (api, odswiez) => {
     A = api;
     po = odswiez;
-    const sy = document.getElementById("sy");
-    if (!sy || document.getElementById("k3")) return;
-    sy.insertAdjacentHTML(
-      "afterend",
-      `<div class="foot" id="k3"><h2>Karta pamięci 3DS</h2><p id="k3s"></p><div><button class="btn" id="k3w">Wczytaj kartę 3DS</button><button class="btn" id="k3p" hidden>Co jest na karcie</button><button class="btn" id="k3x" hidden>Zapomnij kartę</button></div><input type="file" id="fk3" webkitdirectory multiple hidden></div>`,
-    );
+    if (document.querySelector(".k3")) return;
+    const sy = document.getElementById("sy"),
+      lista = document.getElementById("sync") && document.getElementById("sync").closest(".foot");
+    if (lista) lista.insertAdjacentHTML("beforebegin", SEKCJA);
+    if (sy) sy.insertAdjacentHTML("afterend", SEKCJA);
+    document.body.insertAdjacentHTML("beforeend", '<input type="file" id="fk3" webkitdirectory multiple hidden>');
     const inp = document.getElementById("fk3");
-    document.getElementById("k3w").onclick = () => inp.click();
-    document.getElementById("k3p").onclick = () => window.BX && BX.karta && BX.karta();
-    document.getElementById("k3x").onclick = () => {
-      if (!confirm("Zapomnieć zawartość karty? Twoje wybory zostają, znikną tylko znaczki „na karcie”.")) return;
-      localStorage.removeItem(LSK);
-      dane = null;
-      ui();
-      po();
-    };
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-k3]");
+      if (!b) return;
+      const k = b.dataset.k3;
+      if (k === "w") inp.click();
+      else if (k === "p") window.BX && BX.karta && BX.karta();
+      else if (k === "x") {
+        if (!confirm("Zapomnieć zawartość karty? Twoje wybory zostają, znikną tylko znaczki „na karcie”.")) return;
+        localStorage.removeItem(LSK);
+        dane = null;
+        ui("");
+        po();
+      }
+    });
     inp.onchange = async () => {
       const pliki = [...inp.files];
       inp.value = "";
-      if (!pliki.length) return;
-      const b = document.getElementById("k3w");
-      b.disabled = true;
+      if (!pliki.length || trwa) return;
+      trwa = true;
       try {
         ui(`Czytam kartę (${pliki.length} plików)…`);
         const d = await przeczytaj(pliki, ui);
@@ -223,21 +240,22 @@
         }
         localStorage.setItem(LSK, JSON.stringify(d));
         dane = d;
-        ui();
+        ui("");
         po();
         if (window.BX && BX.karta) BX.karta();
       } catch (e) {
         ui("Nie udało się wczytać karty: " + (e && e.message ? e.message : e));
       } finally {
-        b.disabled = false;
+        trwa = false;
+        ui();
       }
     };
     addEventListener("storage", (e) => {
       if (e.key !== LSK) return;
       dane = czytaj();
-      ui();
+      ui("");
       po();
     });
-    ui();
+    ui("");
   };
 })();

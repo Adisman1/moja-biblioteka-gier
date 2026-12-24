@@ -634,6 +634,7 @@
     }
     if (lst && lst.open) listaDup(!!lst.dataset.all);
     if (kdl && kdl.open) listaKarta();
+    if (window.KARTA && KARTA.ui) KARTA.ui();
     znaczki();
     pasek();
   }
