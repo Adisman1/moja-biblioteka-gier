@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Dociąga na dysk małe okładki gier na PS4 i Switcha, żeby biblioteka pokazywała je od razu.
 
-Uruchom w folderze z index.html:   python3 pobierz-okladki.py
+Uruchom w projekcie:   python3 -I narzedzia/pobierz-okladki.py
+Gry bierze z dane/ps4.json i dane/switch.json, okładki zapisuje do docs/okl/<p>/<id>.webp i odświeża spis docs/okl/<p>.js.
+Gry bez obrazka w sklepie trafiają do docs/okl/<p>-brak.txt (poza repozytorium, patrz .gitignore).
 Można przerwać (Ctrl+C) i uruchomić ponownie, skrypt zacznie od miejsca przerwania.
 Najpierw pobiera gry polecane i znane marki. Nie wymaga niczego poza Pythonem 3.
 """
-import base64, gzip, json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import json, os, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
-TU = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(TU, 'okl')
+PROJ = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PROJ, 'docs', 'okl')
 WSRV = os.environ.get('TEST_WSRV', 'https://wsrv.nl/')
 PS = os.environ.get('TEST_PS', 'https://store.playstation.com')
 NIN = 'https://img-eshop.cdn.nintendo.net/i/'
@@ -19,11 +21,10 @@ kolej, ostatnio = threading.Lock(), [0.0]
 
 
 def dane(p):
-    html = open(os.path.join(TU, 'index.html'), encoding='utf8').read()
-    m = re.search(r'"%s":"([A-Za-z0-9+/=]+)"' % p, html)
-    if not m:
-        sys.exit('Nie widzę danych gier w index.html. Połóż ten skrypt w folderze z biblioteką.')
-    return json.loads(gzip.decompress(base64.b64decode(m.group(1))))
+    f = os.path.join(PROJ, 'dane', p + '.json')
+    if not os.path.exists(f):
+        sys.exit(f'Nie widzę danych gier: {f}')
+    return json.load(open(f, encoding='utf8'))
 
 
 def wsrv(u):

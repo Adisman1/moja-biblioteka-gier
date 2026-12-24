@@ -1166,7 +1166,7 @@
         e.preventDefault();
         d.close();
       }
-    } else if (e.key === "/" && G.length && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
+    } else if (e.key === "/" && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && G.length && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
       e.preventDefault();
       tab("lista");
       $("q").focus();
@@ -1904,7 +1904,12 @@
       const z = +localStorage.getItem("karta-3ds-zap") || 0;
       if (z) karta = { ts: z, g: [] };
     }
-    wtO = JSON.stringify(karta ? { v: 1, ts: Date.now(), gry, karta } : { v: 1, ts: Date.now(), gry });
+    /* tw = czas ostatniego wyboru: wtyczka nie przyjmie listy z biblioteki, która ma starsze wybory
+       (np. localhost bez synchronizacji), nawet jeśli ta lista powstała później */
+    let tw = 0;
+    for (const K in ST) for (const i in ST[K]) tw = Math.max(tw, at(ST[K][i]));
+    tw *= 1000;
+    wtO = JSON.stringify(karta ? { v: 1, ts: Date.now(), tw, gry, karta } : { v: 1, ts: Date.now(), tw, gry });
     try {
       const old = JSON.parse(localStorage.getItem("wtyczka-v1") || "null");
       if (!old || JSON.stringify(old.gry) !== JSON.stringify(gry) || JSON.stringify(old.karta || null) !== JSON.stringify(karta))

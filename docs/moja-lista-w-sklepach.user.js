@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.8.0
+// @version      1.8.1
 // @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
@@ -81,6 +81,14 @@ function bierzKarte(d){
   GM_setValue('karta',t);return true;
 }
 
+/* czy lista d ma zastąpić zapisaną s: najpierw czas ostatniego wyboru (tw), potem czas powstania listy (ts).
+   Biblioteka ze starszymi wyborami (np. localhost bez synchronizacji) nie cofa listy, nawet gdy ją właśnie zbudowała. */
+function nowsza(d,s,rowne){
+  if(!s||!Array.isArray(s.gry))return true;
+  if(s.tw!=null){if(d.tw==null)return false;if(+d.tw!==+s.tw)return +d.tw>+s.tw}
+  return rowne?(+d.ts||0)>=(+s.ts||0):(+d.ts||0)>(+s.ts||0);
+}
+
 /* ---------- Lista z Dysku Google (ten sam kod synchronizacji co w bibliotece) ---------- */
 const SYRE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec\?k=[\w-]{16,}$/;
 function zDysku(sila){
@@ -92,7 +100,7 @@ function zDysku(sila){
     if(bierzKarte(d)){wczytaj();skanuj()}
     if(d.v!==1||!Array.isArray(d.gry)||!d.gry.length)return;
     let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
-    if(s&&Array.isArray(s.gry)&&(+s.ts||0)>=(+d.ts||0))return;
+    if(!nowsza(d,s,false))return;
     GM_setValue('lista',o.w);wczytaj();skanuj()}catch(e){}}});
 }
 
@@ -110,7 +118,7 @@ if(document.querySelector('meta[name="biblioteka-gier"]')){
       H.wtyczkaKarta=k&&Array.isArray(k.g)?k.g.filter(e=>!e[4]).length:0;
       H.wtyczka=d.gry.length;
       let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
-      if(s&&Array.isArray(s.gry)&&((+s.ts||0)>(+d.ts||0)||s.gry.length&&!d.gry.length))return;
+      if(s&&Array.isArray(s.gry)&&(!nowsza(d,s,true)||s.gry.length&&!d.gry.length))return;
       if(GM_getValue('lista','')!==t)GM_setValue('lista',t)}catch(e){}
     // kod synchronizacji z biblioteki: dzięki niemu wtyczka sama pobiera listę z Dysku Google na każdym komputerze
     try{const o=JSON.parse(localStorage.getItem('synchronizacja-v1')||'null');const u=o&&o.u||'';

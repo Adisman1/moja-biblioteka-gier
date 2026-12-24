@@ -4,11 +4,11 @@ Bierze gry z okl/<p>-brak.txt, szuka ich artykułu w angielskiej Wikipedii (okla
 z dopasowania do Wikidanych) i zapisuje obrazek z artykułu jako okl/<p>/<id>.webp (176 px, przez wsrv.nl),
 tak samo jak główny skrypt. Na koniec odświeża spis okl/<p>.js, z którego korzysta biblioteka.
 Można przerwać i uruchomić ponownie; gry bez obrazka w Wikipedii trafiają do okl/<p>-brak-wiki.txt.
-Użycie: python3 -I okladki_wikipedia.py [folder biblioteki]"""
+Użycie: python3 -I narzedzia/okladki_wikipedia.py [folder z okładkami, domyślnie docs/okl projektu]"""
 import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
-LIB = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/Aplikacje/moja-biblioteka-gier'))
-OUT = os.path.join(LIB, 'okl')
+PROJ = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PROJ, 'docs', 'okl')
 MAPA = json.load(open(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'okladki-wiki.json')))
 UA_WIKI = 'moja-biblioteka-gier/0.3 (private game library; covers for delisted games; https://github.com/Adisman1/moja-biblioteka-gier)'
 UA_IMG = 'Mozilla/5.0 (X11; Linux x86_64) moja-biblioteka-gier'
