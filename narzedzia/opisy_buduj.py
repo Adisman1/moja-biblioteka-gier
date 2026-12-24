@@ -5,7 +5,7 @@ Można przerwać i uruchomić ponownie: pobrane wstępy są w pamięci podręczn
 import collections, json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wspolne import klucz  # noqa: E402  (ta sama normalizacja tytułów)
+from wspolne import klucz, zdania  # noqa: E402  (ta sama normalizacja tytułów)
 
 UA = {'User-Agent': 'moja-biblioteka-gier/0.3 (private game library; one-off intro download; https://github.com/Adisman1/moja-biblioteka-gier)'}
 ODSW = re.compile(r'\b(dx|deluxe|hd|remaster(ed)?|definitive edition|complete edition|anniversary edition|director.?s cut)\b', re.I)
@@ -67,16 +67,6 @@ def wd_po_q():
     return m
 
 
-def zdania(t, ile=3, maks=520):
-    t = re.sub(r'\s+', ' ', t).strip()
-    t = re.sub(r'\s*\([^()]*(?:pronounced|Japanese|jap\.|ang\.|wym\.)[^()]*\)', '', t)
-    cz = re.split(r'(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ"„(])', t)
-    o = ''
-    for z in cz[:ile]:
-        if len(o) + len(z) > maks and o:
-            break
-        o = (o + ' ' + z).strip()
-    return o[:maks]
 
 
 def pobierz(lang, tytuly, cache):

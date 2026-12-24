@@ -19,7 +19,7 @@ s=$?
 kill $S 2>/dev/null
 if [ $s = 0 ]; then
   cd "$P" && /usr/bin/python3 -I narzedzia/buduj.py >> "$LOG" 2>&1 &&
-    git add dane/dodatki/opisy docs/dodatki && git commit -qm "Opisy gier przetłumaczone na polski (TranslateGemma)" >> "$LOG" 2>&1
+    git add dane/dodatki/opisy docs/dodatki docs/index.html && git commit -qm "Opisy gier przetłumaczone na polski (TranslateGemma)" >> "$LOG" 2>&1
   git push -q >> "$LOG" 2>&1 && notify-send "Moja biblioteka gier" "Opisy gier są przetłumaczone na polski i wgrane na stronę." ||
     notify-send -u critical "Moja biblioteka gier" "Opisy przetłumaczone, ale nie udało się ich wysłać na GitHuba. Szczegóły: $LOG"
 else

@@ -74,13 +74,17 @@
     const by = (await A.loadP(p)).by,
       nm = new Map(),
       kl = new Map(),
-      lz = new Map();
+      lz = new Map(),
+      bs = new Map();
+    // bs: klucz bez spacji („Megaman Battle Network 2” = „Mega Man…”, „Wolfenstein 3D” = „Wolfenstein 3-D”)
     const dodaj = (t, i) => {
       const k = klucz(t);
       if (!k) return;
       if (!kl.has(k)) kl.set(k, i);
       const l = luzny(k);
       if (l && !lz.has(l)) lz.set(l, i);
+      const b = l.replace(/ /g, "");
+      if (b.length > 5 && !bs.has(b)) bs.set(b, i);
     };
     for (const g of Object.values(by)) {
       for (const line of (g.u || "").split("\n")) {
@@ -92,7 +96,7 @@
       }
       for (const t of [g.t, ...(g.a || []), ...(g.q || [])]) dodaj(t, g.i);
     }
-    return (IDX[p] = { by, nm, kl, lz });
+    return (IDX[p] = { by, nm, kl, lz, bs });
   }
 
   async function mapa3ds() {
@@ -152,7 +156,7 @@
         id = id || X.nm.get(baza.toLowerCase());
         if (!id) {
           const k = klucz(baza);
-          id = X.kl.get(k) || X.lz.get(luzny(k));
+          id = X.kl.get(k) || X.lz.get(luzny(k)) || X.bs.get(luzny(k).replace(/ /g, ""));
         }
         if (id) zaznacz(p, id, "r");
         else nz.push(f.name);

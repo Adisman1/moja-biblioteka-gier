@@ -150,6 +150,12 @@ def dolacz_dodatkowe():
     dod = json.load(open(f, encoding='utf-8'))
     zamien, usun = dod.pop('_zamien', {}), dod.pop('_usun', {})
     dod.pop('_sprawdzone', None)
+    # opisy uznane ręcznie za złe (opisy-poprawki.json) nie wracają
+    zle = json.load(open(os.path.join(TU, 'opisy-poprawki.json'), encoding='utf-8')).get('usun', {})
+    for p, ids in zle.items():
+        for i in ids:
+            dod.get(p, {}).pop(i, None)
+            zamien.get(p, {}).pop(i, None)
     for p in set(dod) | set(zamien) | set(usun):
         d = wczytaj(p) if os.path.exists(os.path.join(OPISY, p + '.js')) else {}
         nowe = {i: w for i, w in dod.get(p, {}).items() if i not in d}

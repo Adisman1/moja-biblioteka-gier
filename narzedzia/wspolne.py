@@ -37,3 +37,33 @@ def studio(g):
     return re.sub(r'\s+', ' ', d).strip(' ,.')[:24]
 
 
+# skróty, po których kropka nie kończy zdania (Mario vs. Donkey Kong, Dr. Mario, Warner Bros. Interactive, pt. „…”)
+SKROTY = set('''vs v Dr Mr Mrs Ms St Jr Sr No Nos Vol Inc Ltd Co Corp Bros Mt ft feat Prof Gen Lt Sgt Capt Col Op Ft Jan Feb Mar Apr
+Jun Jul Aug Sep Sept Oct Nov Dec approx ca pt ok np dr św tzw ang jap wł ur zm ul nr godz tys mln mld im prof gen płk ppor kpt
+m.in m.st'''.split())
+_GRANICA = re.compile(r'(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ"„(])')
+
+
+def zdania(t, ile=3, maks=520):
+    """pierwsze zdania wstępu z Wikipedii (najwyżej ile, do maks znaków); nie tnie na skrótach, inicjałach ani „...”"""
+    t = re.sub(r'\s+', ' ', t).strip()
+    t = re.sub(r'\s*\([^()]*(?:pronounced|Japanese|jap\.|ang\.|wym\.)[^()]*\)', '', t)
+    cz, start = [], 0
+    for m in _GRANICA.finditer(t):
+        przed = t[start:m.start()]
+        slowo = re.search(r'(\S+)$', przed)
+        w = slowo.group(1) if slowo else ''
+        rdzen = w.rstrip('.').lstrip('(„"')
+        if w.endswith('.') and (rdzen in SKROTY or re.fullmatch(r'[A-ZĄĆĘŁŃÓŚŹŻ]', rdzen) or w.endswith('...')
+                                or re.fullmatch(r'(?:[A-Za-z]\.)+[A-Za-z]?', rdzen + '.')):
+            continue
+        cz.append(przed)
+        start = m.end()
+    cz.append(t[start:])
+    o = ''
+    for z in cz[:ile]:
+        if len(o) + len(z) > maks and o:
+            break
+        o = (o + ' ' + z).strip()
+    return o[:maks]
+

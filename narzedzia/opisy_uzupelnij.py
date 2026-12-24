@@ -9,22 +9,12 @@ import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 TU = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TU)
-from wspolne import klucz  # noqa: E402
+from wspolne import klucz, zdania  # noqa: E402
 
 # ten sam User-Agent i skracanie wstępu co w opisy_buduj.py (tamten moduł przy imporcie czyta allg.json)
 UA = {'User-Agent': 'moja-biblioteka-gier/0.3 (private game library; one-off intro download; https://github.com/Adisman1/moja-biblioteka-gier)'}
 
 
-def zdania(t, ile=3, maks=520):
-    t = re.sub(r'\s+', ' ', t).strip()
-    t = re.sub(r'\s*\([^()]*(?:pronounced|Japanese|jap\.|ang\.|wym\.)[^()]*\)', '', t)
-    cz = re.split(r'(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ"„(])', t)
-    o = ''
-    for z in cz[:ile]:
-        if len(o) + len(z) > maks and o:
-            break
-        o = (o + ' ' + z).strip()
-    return o[:maks]
 
 P = os.path.dirname(TU)
 OPISY = os.path.join(P, 'dane', 'dodatki', 'opisy')
@@ -130,6 +120,8 @@ def main():
     '_sprawdzone' (zostaje opis serii, bo lepszego nie ma)"""
     wyn = json.load(open(WYN)) if os.path.exists(WYN) else {}
     serie = '--serie' in sys.argv
+    # gry, dla których wyszukiwanie dało zły artykuł (ręcznie sprawdzone w opisy-poprawki.json): nie szukam ich znowu
+    zle = json.load(open(os.path.join(TU, 'opisy-poprawki.json'), encoding='utf-8')).get('usun', {})
     gry, obecne = [], {}
     for f in sorted(os.listdir(os.path.join(P, 'dane'))):
         if not f.endswith('.json') or f.startswith('_') or f == 'platforms.json':
@@ -151,7 +143,8 @@ def main():
                 gry.append((p, g))
                 obecne[(p, g['i'])] = d[g['i']]
         else:
-            gry += [(p, g) for g in gs if (g.get('r') or g.get('n')) and g['i'] not in d and g['i'] not in wyn.get(p, {})]
+            gry += [(p, g) for g in gs if (g.get('r') or g.get('n')) and g['i'] not in d and g['i'] not in wyn.get(p, {})
+                    and g['i'] not in zle.get(p, [])]
     print('do sprawdzenia:', len(gry), flush=True)
     znal = 0
     for n, (p, g) in enumerate(gry, 1):

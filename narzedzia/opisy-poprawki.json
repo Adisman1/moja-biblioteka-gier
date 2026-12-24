@@ -1,0 +1,28 @@
+{
+  "_opis": "Ręczne poprawki opisów z Wikipedii (sprawdzone przez Sunset). usun: opis innej gry albo całej serii, bez lepszego artykułu; artykul: wymuszony artykuł 'język:tytuł'. Stosuje narzedzia/opisy_popraw.py; opisy_uzupelnij.py i tlumacz_llm.py ich nie przywracają.",
+  "usun": {
+    "vec": [
+      "adee821"
+    ],
+    "o2": [
+      "17a431c"
+    ],
+    "pcecd": [
+      "273606b"
+    ],
+    "gbc": [
+      "5d828f1"
+    ]
+  },
+  "artykul": {
+    "sat": {
+      "9cf5d4a": "en:RayForce"
+    },
+    "ps2": {
+      "9bf6a0d": "en:Fatal Frame (video game)"
+    },
+    "xbla": {
+      "9c96b4234f": "en:Pac-Man Championship Edition"
+    }
+  }
+}
