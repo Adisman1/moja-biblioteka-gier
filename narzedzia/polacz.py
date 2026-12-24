@@ -48,7 +48,8 @@ h = os.path.join(S, 'polacz.html')
 open(h, 'w').write(f'''<!doctype html><meta charset=utf-8><title>Połącz bibliotekę z Dyskiem</title>
 <style>body{{font:17px system-ui;max-width:640px;margin:40px auto;padding:0 16px}}a{{word-break:break-all}}</style>
 <h1>Połącz bibliotekę z Dyskiem Google</h1>
-<p><b>Na tym komputerze:</b> <a href="{html.escape(link)}">kliknij ten link</a> i potwierdź „OK”.</p>
+<p><b>Na tym komputerze:</b> <a href="{html.escape(link)}">kliknij ten link</a> i potwierdź „OK”.
+Jeśli używasz też adresu localhost, <a href="{html.escape('http://localhost:8765/#sync=' + urllib.parse.quote(kod, safe=''))}">kliknij jeszcze ten</a>.</p>
 <p><b>Na telefonie:</b> zeskanuj kod aparatem, otwórz link i potwierdź „OK”.</p>
 <img src="polacz-qr.png" alt="Kod QR z linkiem" width="330">
 <p>Link działa jak hasło do Twoich wyborów: nie wysyłaj go nikomu.</p>''')
