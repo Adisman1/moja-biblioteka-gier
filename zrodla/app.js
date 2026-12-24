@@ -1919,14 +1919,22 @@
     const d = wtO ? JSON.parse(wtO) : null,
       n = d ? d.gry.filter((g) => g[2] === "y").length : 0,
       k = d && d.karta ? d.karta.g.filter((x) => !x[4]).length : 0,
-      ok = document.documentElement.dataset.wtyczka;
-    e.textContent = ok
-      ? `Połączona. W sklepach zobaczysz ${n} ${pl(n)} z listy${
-          k ? ` i ${k} ${pl(k)} z karty 3DS (w fioletowej ramce, wyłączysz to w ustawieniach wtyczki)` : ""
-        }, a zmiany stąd przechodzą same.`
+      H = document.documentElement.dataset,
+      ok = H.wtyczka,
+      // wtyczka starsza niż 1.6.0 nie zna karty 3DS (nie ustawia data-wtyczka-karta)
+      stara = ok && k && H.wtyczkaKarta === undefined;
+    e.textContent = stara
+      ? `Wtyczka jest połączona, ale to starsza wersja i nie zna karty 3DS. Kliknij „Zainstaluj albo zaktualizuj wtyczkę”, potwierdź instalację, a potem odśwież tę stronę.`
+      : ok
+      ? `Połączona${H.wtyczkaV ? ` (wersja ${H.wtyczkaV})` : ""}. W sklepach zobaczysz ${n} ${pl(n)} z listy${
+          k ? `, a wtyczka zna ${+H.wtyczkaKarta || k} ${pl(+H.wtyczkaKarta || k)} z karty 3DS (w jej ustawieniach: zaznaczanie albo ukrywanie)` : ""
+        }. Zmiany stąd przechodzą same.`
       : "Zaznacza w sklepach internetowych gry z Twojej listy. Po zainstalowaniu wtyczki lista przechodzi sama, gdy otworzysz tę stronę (a przy połączonym Dysku Google także na innych komputerach). Ręcznie: skopiuj listę, w sklepie kliknij zębatkę na pasku „Moja lista” i wybierz „Wklej listę ręcznie”.";
   }
-  new MutationObserver(wtUi).observe(document.documentElement, { attributes: true, attributeFilter: ["data-wtyczka"] });
+  new MutationObserver(wtUi).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-wtyczka", "data-wtyczka-v", "data-wtyczka-karta"],
+  });
   /* Kopia wyborów: jeden plik, ten sam format w obu wersjach; wygrywa nowszy wpis */
   function merge(o) {
     let n = 0;

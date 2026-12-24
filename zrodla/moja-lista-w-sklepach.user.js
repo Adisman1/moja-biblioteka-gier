@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Moja lista gier w sklepach
 // @namespace    moja-biblioteka-gier
-// @version      1.7.0
+// @version      1.8.0
 // @updateURL    https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @downloadURL  https://adisman1.github.io/moja-biblioteka-gier/moja-lista-w-sklepach.user.js
 // @description  Zaznacza w sklepach internetowych gry, które masz na liście w Mojej bibliotece gier, albo zostawia na stronie tylko je.
@@ -103,8 +103,12 @@ if(document.querySelector('meta[name="biblioteka-gier"]')){
   if(location.protocol!=='file:'&&!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/adisman1\.github\.io)$/.test(location.origin))return;
   let last='';
   const bierz=()=>{let t=null;try{t=localStorage.getItem('wtyczka-v1')}catch(e){}if(!t||t===last)return;
-    try{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.gry))return;last=t;document.documentElement.dataset.wtyczka=d.gry.length;
+    try{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.gry))return;last=t;
       bierzKarte(d);
+      const H=document.documentElement.dataset;let k=null;try{k=JSON.parse(GM_getValue('karta','')||'null')}catch(e){}
+      H.wtyczkaV=(typeof GM_info!=='undefined'&&GM_info.script&&GM_info.script.version)||'';
+      H.wtyczkaKarta=k&&Array.isArray(k.g)?k.g.filter(e=>!e[4]).length:0;
+      H.wtyczka=d.gry.length;
       let s=null;try{s=JSON.parse(GM_getValue('lista','')||'null')}catch(e){}
       if(s&&Array.isArray(s.gry)&&((+s.ts||0)>(+d.ts||0)||s.gry.length&&!d.gry.length))return;
       if(GM_getValue('lista','')!==t)GM_setValue('lista',t)}catch(e){}
@@ -119,14 +123,17 @@ if(location.protocol==='file:')return;
 const SKLEP={n3ds:'3ds',dsi:'ds',switch:'sw',xbla:'x360',gb:'gb',gbc:'gbc',mcd:'md','32x':'md'};
 const NAZWA={n3ds:'3DS',dsi:'DS',switch:'Switch',ps4:'PS4',x360:'Xbox 360',xbla:'Xbox 360',gba:'GBA',gbc:'GBC',gb:'Game Boy',ds:'DS',nes:'NES',snes:'SNES',n64:'N64',gc:'GameCube',wii:'Wii',ps1:'PS1',ps2:'PS2',psp:'PSP',md:'Mega Drive',dc:'Dreamcast',sat:'Saturn',xbox:'Xbox',gg:'Game Gear',sms:'Master System',amiga:'Amiga',c64:'C64'};
 let L=null,IDX=new Map(),PAM=new Map(),GRY=[],KI=null;
-const OPT0={m:1,n:1,p:1,a:0,k:1};
+const OPT0={m:1,n:1,p:1,a:0,k:1,h:0};
 let on=GM_getValue('on',false),opt=Object.assign({},OPT0,GM_getValue('opt',{})),str=GM_getValue('strony',{});
-/* tryb: 'w' = wszystkie gry, z listy w ramkach; 'l' = tylko gry z listy, reszta znika ze strony;
-   'b' = brakujące: tylko gry z listy, których nie masz na karcie 3DS (ani w innej wersji) */
-const trybOk=v=>v==='l'||v==='b'?v:'w';
+/* tryb: 'w' = wszystkie gry, z listy w ramkach; 'l' = tylko gry z listy, reszta znika ze strony */
+const trybOk=v=>v==='l'||v==='b'?'l':'w';
+/* wersja 1.7.0 miała tryb „Brakujące” ('b'): to teraz „Tylko z listy” z włączonym ukrywaniem gier z karty */
+if(GM_getValue('tryb','w')==='b'){opt={...opt,h:1};GM_setValue('opt',opt);GM_setValue('tryb','l')}
 let tryb=trybOk(GM_getValue('tryb','w'));
-/* które oznaczone gry zostają na stronie w trybach z filtrem */
-const zostaw=o=>o.s!=='n'&&(tryb!=='b'||o.s!=='k'&&!o.na);
+/* opt.h: gry, które masz na karcie 3DS (także w innej wersji), znikają ze strony */
+const kartaUkr=o=>!!(opt.h&&KI&&(o.s==='k'||o.na));
+/* które oznaczone gry zostają na stronie w trybie „Tylko z listy” */
+const zostaw=o=>o.s!=='n'&&!kartaUkr(o);
 const host=location.hostname.replace(/^www\./,'');
 function wczytaj(){
   L=null;IDX=new Map();PAM=new Map();GRY=[];KI=null;
@@ -138,6 +145,8 @@ function wczytaj(){
     for(const[t,p,s,al=[],x=[]]of d.gry){if(s==='y')L.y++;po.set(p+'\n'+t,dodaj(t,p,s,al,x))}
     /* gry z karty: przy grze z listy tylko znacznik, pozostałe jako osobne wpisy „k” */
     let k=null;try{k=JSON.parse(GM_getValue('karta','')||'null')}catch(e){}
+    /* biblioteka wkłada kartę także do samej listy: wystarcza, nawet gdy wtyczkę zaktualizowano już po odebraniu listy */
+    if(d.karta&&Array.isArray(d.karta.g)&&(!k||!Array.isArray(k.g)||(+d.karta.ts||0)>(+k.ts||0)))k=d.karta;
     if(k&&Array.isArray(k.g)&&k.g.length){KI={n:k.g.filter(e=>!e[4]).length,ts:k.ts};
       for(const[t,p,al=[],x=[],w]of k.g){const g=po.get(p+'\n'+t);if(w){if(g)g.kw=1;continue}if(g)g.k=1;else dodaj(t,p,'k',al,x).k=1}
       if(!KI.n)KI=null}
@@ -253,7 +262,7 @@ function skanuj(){
     if(e.dataset.gzl!==o.s)e.dataset.gzl=o.s;if(e.dataset.gzlT!==o.t)e.dataset.gzlT=o.t;if(e.dataset.gzlK!==k)e.dataset.gzlK=k;
   }
   ozn=nowe;lista=[...nowe].filter(([e,o])=>zostaw(o)).map(([e])=>e).sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return Math.abs(p.top-q.top)>20?p.top-q.top:p.left-q.left});
-  if(filtr)ukryj(nowe,h1);else odkryj();
+  if(filtr)ukryj(nowe,h1);else if(opt.h&&KI&&!kasa())ukryjKarte(nowe,h1);else odkryj();
   /* CeX: wszystkie wyniki naraz z wyszukiwarki sklepu; strony doczytuję w ramce tylko, gdy to nie działa */
   const cexTak=cexKrok(filtr);
   nastJest=filtr&&!cexTak&&!!(wiecej(document)||nastepna(document));
@@ -330,6 +339,19 @@ function ukryj(nowe,h1){
   ukr=nu;
 }
 function odkryj(){for(const k of ukr)delete k.dataset.gzlUkr;ukr=new Set();siatka=null;nastJest=false}
+/* tryb „Wszystkie” z ukrywaniem gier z karty: znikają tylko one, reszta sklepu zostaje */
+function ukryjKarte(nowe,h1){
+  const nu=new Set(),zost=new Set(),pole=innerWidth*innerHeight*.6;
+  for(const[e,o]of nowe)if(!h1.has(e)&&!kartaUkr(o))zost.add(komorka(e));
+  for(const[e,o]of nowe){
+    if(h1.has(e)||!kartaUkr(o))continue;const k=komorka(e);
+    if(!k.isConnected||zost.has(k)||k.querySelector('h1')||[...zost].some(z=>k.contains(z)||z.contains(k)))continue;
+    const r=k.getBoundingClientRect();if(r.width*r.height>pole)continue;nu.add(k);
+  }
+  for(const k of ukr)if(!nu.has(k))delete k.dataset.gzlUkr;
+  for(const k of nu)if(k.dataset.gzlUkr===undefined)k.dataset.gzlUkr='';
+  ukr=nu;siatka=null;nastJest=false;
+}
 
 /* ---------- Kolejne strony wyników: gry z listy doczytane w tle ---------- */
 let dz=null;
@@ -707,13 +729,13 @@ function ocen(r,S,tyt){
   let naj=null;const gry=[];
   for(const{g,l}of r){
     /* k = gra jest na karcie 3DS (i opcja włączona): wtedy pokazuję ją, nawet gdy na liście jest „Odpada” albo „Może” jest wyłączone */
-    const k=!!(opt.k&&g.k);
+    const k=!!((opt.k||opt.h)&&g.k);
     if(S.size&&!maKonsole(S,g))continue;if(g.s==='k'&&!k)continue;
     if(l===1&&(!opt.p||!tyt||g.s==='n'&&!k))continue;if(!k&&(g.s==='m'&&!opt.m||g.s==='n'&&!opt.n))continue;
     const s=k&&(g.s==='n'||g.s==='k'||g.s==='m'&&!opt.m)?'k':g.s;
     const w=l*10+{y:3,m:2,k:1.5,n:1}[s]+(k?.5:0);gry.push({g,l,w,s,k});if(!naj||w>naj.w)naj={g,l,w,s,k};
   }
-  if(!naj)return null;const{g,l,w,s,k}=naj,na=!!(g.k||g.kw),kw=!!(opt.k&&g.kw&&!g.k),pn=S.size?'':' · '+[...new Set(gry.filter(x=>x.s===s&&x.l===l&&x.g.t===g.t).map(x=>NAZWA[x.g.p]||x.g.p.toUpperCase()))].join(', ');
+  if(!naj)return null;const{g,l,w,s,k}=naj,na=!!(g.k||g.kw),kw=!!((opt.k||opt.h)&&g.kw&&!g.k),pn=S.size?'':' · '+[...new Set(gry.filter(x=>x.s===s&&x.l===l&&x.g.t===g.t).map(x=>NAZWA[x.g.p]||x.g.p.toUpperCase()))].join(', ');
   if(l===1)return{s:'p',w,na,t:'Sprawdź: '+[...new Set(gry.filter(x=>x.l===1).map(x=>x.g.t))].slice(0,3).join(', ')+pn};
   if(s==='n')return{s:'n',w,na,t:''};
   if(s==='k')return{s:'k',w,na,t:'Masz na karcie'+(l===2?': '+g.t:'')+pn};
@@ -777,7 +799,7 @@ const IK={
   stop:'<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
   ok:'<path d="M20 6 9 17l-5-5"/>',uwaga:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
   szukaj:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
-  lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',brak:'<path d="M9 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7Z"/><path d="M10 3v4M13 3v4M16 3v4M9 15h6"/>',oko:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+  lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',oko:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
 };
 const ik=(n,kl='')=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');if(kl)s.setAttribute('class',kl);s.innerHTML=IK[n];return s};
 cien.append($c('style',{textContent:`
@@ -837,7 +859,7 @@ button.a.go{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000;transition:
 .pr2{position:relative;width:40px;height:40px;flex:none;border-radius:11px;background:#fff;border:2px solid var(--line);overflow:hidden}
 .pr2::before{content:"";position:absolute;inset:6px 8px 12px;border-radius:4px;background:linear-gradient(135deg,#7aa7e8,#2667d6)}
 .pr2::after{content:"";position:absolute;left:8px;right:12px;bottom:5px;height:4px;border-radius:2px;background:#b3bccb}
-.pr2.m{border:3px solid var(--m)}.pr2.n{opacity:.35;filter:grayscale(1)}.pr2.p{border:2.5px dashed var(--p)}.pr2.k{border:3px solid var(--k)}
+.pr2.m{border:3px solid var(--m)}.pr2.n{opacity:.35;filter:grayscale(1)}.pr2.p{border:2.5px dashed var(--p)}.pr2.k{border:3px solid var(--k)}.pr2.h{border:2px dashed var(--k)}.pr2.h::before,.pr2.h::after{opacity:.18}
 .pr2.a{display:grid;place-items:center;border:2px solid var(--line);color:var(--soft)}.pr2.a::before,.pr2.a::after{display:none}
 .bt{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 18px}
 .bn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;font:700 14px/1 var(--f);background:var(--pan2);color:var(--ink);transition:background .15s,transform .1s}
@@ -860,22 +882,23 @@ function rysuj(skl=jest){
   /* na CeX z całym wynikiem liczą się gry z panelu, a nie z tej jednej strony */
   const cxOk=!!(cx&&cx.stan==='ok'),zr=cxOk?cx.gry.map(g=>g.o):[...ozn.values()];
   const ny=zr.filter(o=>o.s==='y').length,nm=zr.filter(o=>o.s==='m').length,np=zr.filter(o=>o.s==='p').length,nk=zr.filter(o=>o.s==='k').length;
-  const kl=[on,L&&L.y,L&&L.ts,ny,nm,np,nk,KI&&KI.n,KI&&KI.ts,menu,wkl,blLista,zwin,idz,lista.length,opt.m,opt.n,opt.p,opt.a,opt.k,tryb,ukr.size,nastJest,dz?[dz.trwa,dz.strony,dz.dodane,dz.koniec,dz.blad,dz.czeka].join('/'):'',cx?[cx.stan,cx.razem,cx.pelne,cx.krok&&cx.krok.join('/'),cx.blad].join('/'):''].join();if(kl===poz)return;poz=kl;
+  const kl=[on,L&&L.y,L&&L.ts,ny,nm,np,nk,KI&&KI.n,KI&&KI.ts,menu,wkl,blLista,zwin,idz,lista.length,opt.m,opt.n,opt.p,opt.a,opt.k,opt.h,tryb,ukr.size,nastJest,dz?[dz.trwa,dz.strony,dz.dodane,dz.koniec,dz.blad,dz.czeka].join('/'):'',cx?[cx.stan,cx.razem,cx.pelne,cx.krok&&cx.krok.join('/'),cx.blad].join('/'):''].join();if(kl===poz)return;poz=kl;
   const w=[];
   if(menu)w.push(panelUst());
   const d=$c('div',{className:'d'});
   /* czerwony blok = przełącznik całej wtyczki */
   const br=$c('button',{className:'br',type:'button',role:'switch','aria-checked':String(!!on),title:'Włącz lub wyłącz (Alt+Shift+G)',onclick:()=>wlacz(!on)},
-    $c('span',{className:'lg'},ik('pad')),$c('span',{},$c('b',{textContent:'Moja lista'}),$c('small',{textContent:!on?'wyłączona · Alt+Shift+G':!L?'brak listy':tryb==='b'?'brakujące na karcie':tryb==='l'?'tylko gry z listy':'zaznaczam gry z listy'})),sw());
+    $c('span',{className:'lg'},ik('pad')),$c('span',{},$c('b',{textContent:'Moja lista'}),$c('small',{textContent:!on?'wyłączona · Alt+Shift+G':!L?'brak listy':tryb==='l'?(opt.h&&KI?'brakujące na karcie':'tylko gry z listy'):opt.h&&KI?'bez gier z karty':'zaznaczam gry z listy'})),sw());
   d.append(br);
   const chip=(k,n,t)=>$c('div',{className:'c '+k},$c('b',{textContent:String(n)}),$c('span',{textContent:t}));
   if(on&&L){
     const st=$c('div',{className:'st'});
-    if(tryb==='b'){const nb=zr.filter(o=>o.s==='y'&&zostaw(o)).length;st.append(chip('y',nb,'brakuje'))}
+    const uk=opt.h&&KI?zr.filter(kartaUkr).length:0;
+    if(opt.h&&KI)st.append(chip('y',zr.filter(o=>o.s==='y'&&!kartaUkr(o)).length,'brakuje'));
     else st.append(chip('y',ny,'na liście'));
     if(!zwin){
       if(nm)st.append(chip('m',nm,'może'));
-      if(nk)st.append(chip('k',nk,'na karcie'));
+      if(uk)st.append(chip('k',uk,'ukryte: na karcie'));else if(nk)st.append(chip('k',nk,'na karcie'));
       if(np)st.append(chip('p',np,'do sprawdzenia'));
       if(tryb!=='w'&&ukr.size&&!cxOk)st.append(chip('h',ukr.size,'ukryte'));
     }
@@ -885,7 +908,7 @@ function rysuj(skl=jest){
       const sg=$c('div',{className:'sg'}),tb=(v,x,i,ti)=>$c('button',{type:'button',title:ti,'aria-pressed':String(tryb===v),onclick:()=>ustawTryb(v)},ik(i),x);
       sg.setAttribute('role','group');sg.setAttribute('aria-label','Które gry pokazywać');
       sg.append(tb('w','Wszystkie','oko','Wszystkie gry, te z listy w ramkach'),tb('l','Tylko z listy','lista','Gry spoza listy znikają ze strony'));
-      if(KI||tryb==='b')sg.append(tb('b','Brakujące','brak','Tylko gry z listy, których nie masz na karcie 3DS (także w innej wersji)'));d.append(sg);
+      d.append(sg);
       const a=akcja(cxOk);if(a)d.append(a);
       if(lista.length&&!cxOk){
         const nv=$c('div',{className:'nv'});
@@ -926,13 +949,17 @@ function panelUst(){
   p.append($c('div',{className:'hd'},$c('h2',{textContent:'Moja lista w sklepach'}),
     L?$c('div',{className:'lc'},$c('b',{textContent:String(L.y)}),$c('span',{textContent:`${odm(L.y)} na liście`})):'',
     $c('p',{textContent:L?`Stan z ${data}. Zmieniłaś coś w bibliotece? Wystarczy ją otworzyć, a lista sama tu trafi.`:'Nie mam jeszcze Twojej listy. Otwórz bibliotekę albo wklej listę poniżej.'})));
+  const kiedy=ts=>new Date(ts).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),
+    bezKarty='Wtyczka nie zna jeszcze Twojej karty. Otwórz bibliotekę w przeglądarce, w której ją wczytałaś (lista gier na 3DS, na dole „Wczytaj kartę 3DS”).';
   const rw=(k,t,o,pr)=>$c('button',{className:'rw',type:'button',role:'switch','aria-checked':String(!!opt[k]),onclick:()=>{opt={...opt,[k]:opt[k]?0:1};GM_setValue('opt',opt);skanuj()}},
     $c('span',{className:'pr2 '+pr},pr==='a'?ik('strony'):''),$c('span',{className:'tx'},$c('b',{textContent:t}),$c('span',{textContent:o})),sw());
   p.append($c('div',{className:'sc'},$c('h3',{textContent:'Jak zaznaczać'}),
     rw('m','„Może” na żółto','Gry, przy których się wahasz, w żółtej ramce','m'),
     rw('n','Przygaszaj odrzucone','Gry, których nie chcesz, są wyblakłe','n'),
-    rw('p','Pokazuj niepewne','Podobne tytuły do sprawdzenia: poprawki, inne wydania','p'),
-    rw('k','Pokazuj gry, które masz na 3DS-ie',KI?`${KI.n} ${odm(KI.n)} z karty pamięci w fioletowej ramce (karta wczytana ${new Date(KI.ts).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})})`:'Wczytaj kartę w bibliotece: lista gier na 3DS, na dole „Wczytaj kartę 3DS”','k')),
+    rw('p','Pokazuj niepewne','Podobne tytuły do sprawdzenia: poprawki, inne wydania','p')),
+    $c('div',{className:'sc'},$c('h3',{textContent:'Karta 3DS'}),
+    rw('h','Ukrywaj gry, które masz na 3DS-ie',KI?`Także w innej wersji. Z „Tylko z listy” zostaną same brakujące gry. Karta: ${KI.n} ${odm(KI.n)}, wczytana ${kiedy(KI.ts)}`:bezKarty,'h'),
+    rw('k','Zaznaczaj gry, które masz na 3DS-ie',KI?'W fioletowej ramce „Masz na karcie”, gdy ich nie ukrywasz':bezKarty,'k')),
     $c('div',{className:'sc'},$c('h3',{textContent:'Tylko z listy'}),
     rw('a','Doczytuj strony od razu','Po wejściu na wyniki zbiorę gry z listy ze wszystkich stron','a')));
   const bt=$c('div',{className:'bt'});
@@ -952,6 +979,7 @@ function ustawTryb(v){const b=tryb;tryb=trybOk(v);GM_setValue('tryb',tryb);if(tr
 function strona(v){str={...GM_getValue('strony',{})};if(v)str[host]=v;else delete str[host];GM_setValue('strony',str);menu=false;poz='';skanuj()}
 GM_registerMenuCommand('Włącz lub wyłącz zaznaczanie gier (Alt+Shift+G)',()=>recznie());
 GM_registerMenuCommand('Pokazuj wszystkie gry albo tylko z listy',()=>ustawTryb(tryb==='l'?'w':'l'));
+GM_registerMenuCommand('Ukrywaj gry, które masz na 3DS-ie (włącz/wyłącz)',()=>{opt={...opt,h:opt.h?0:1};GM_setValue('opt',opt);skanuj()});
 GM_registerMenuCommand('Pokaż pasek na tej stronie',()=>strona('t'));
 GM_registerMenuCommand('Ukryj pasek na tej stronie',()=>strona('u'));
 /* Alt+Shift+G: na stronie z ukrytym paskiem najpierw go przywraca, dopiero potem włącza i wyłącza zaznaczanie */
